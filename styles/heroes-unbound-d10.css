@@ -1,0 +1,3384 @@
+/* Heroes Unbound D10 Character Sheet Styles */
+/* Version 9.7.0 - Six Visual Themes */
+
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;700&display=swap');
+
+/* ============================================
+   CSS Variables
+   ============================================ */
+.heroes-unbound-d10 {
+    --color-blue: #0077b6;
+    --color-blue-dark: #005f8f;
+    --color-red: #dc2626;
+    --color-black: #1a1a1a;
+    --color-gray: #6b7280;
+    --color-gray-light: #e5e7eb;
+    --color-gray-lighter: #f3f4f6;
+    --color-white: #ffffff;
+    --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Bangers', cursive;
+    --radius: 8px;
+    --radius-sm: 4px;
+}
+
+/* ============================================
+   Base Sheet Styles
+   ============================================ */
+.heroes-unbound-d10.sheet {
+    font-family: var(--font-main);
+    min-width: 750px;
+    width: 850px;
+    min-height: 600px;
+}
+
+.heroes-unbound-d10.sheet .window-content {
+    background: var(--color-white);
+    padding: 12px;
+    overflow-y: auto;
+}
+
+.heroes-unbound-d10.pdf-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+/* Specific spacing between sections */
+.heroes-unbound-d10 .pdf-header {
+    margin-bottom: 4px;
+}
+
+.heroes-unbound-d10 .pdf-roller-row {
+    margin-bottom: 8px;
+}
+
+.heroes-unbound-d10 .pdf-anchoring {
+    margin-bottom: 8px;
+}
+
+.heroes-unbound-d10 .pdf-attributes-row {
+    margin-bottom: 8px;
+}
+
+.heroes-unbound-d10 .pdf-main-content {
+    margin-bottom: 8px;
+}
+
+/* ============================================
+   Header Section
+   ============================================ */
+.heroes-unbound-d10 .pdf-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: stretch;
+    margin-bottom: 8px;
+}
+
+.heroes-unbound-d10 .pdf-header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-team-box {
+    background: var(--color-blue);
+    border-radius: var(--radius);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+}
+
+.heroes-unbound-d10 .pdf-team-title {
+    background: transparent;
+    border: none;
+    color: var(--color-white);
+    font-family: var(--font-main);
+    font-weight: 700;
+    font-style: italic;
+    font-size: 14px;
+    text-align: center;
+    text-transform: uppercase;
+    width: 100%;
+}
+
+.heroes-unbound-d10 .pdf-team-title::placeholder {
+    color: rgba(255,255,255,0.6);
+}
+
+.heroes-unbound-d10 .pdf-name-box {
+    border: 2px solid var(--color-black);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+}
+
+.heroes-unbound-d10 .pdf-hero-name {
+    font-family: var(--font-display);
+    font-size: 28px;
+    color: var(--color-red);
+    border: none;
+    background: transparent;
+    padding: 0;
+    letter-spacing: 1px;
+}
+
+.heroes-unbound-d10 .pdf-hero-name::placeholder {
+    color: #ccc;
+}
+
+.heroes-unbound-d10 .pdf-field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-field-label {
+    font-weight: 600;
+    font-style: italic;
+    font-size: 10px;
+    color: var(--color-black);
+    white-space: nowrap;
+}
+
+.heroes-unbound-d10 .pdf-field-value {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 11px;
+    padding: 2px 0;
+}
+
+/* Hero / Villain Toggle */
+.heroes-unbound-d10 .pdf-hero-villain-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.heroes-unbound-d10 .pdf-hero-villain-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    font-style: italic;
+    color: var(--color-gray);
+    cursor: pointer;
+}
+
+.heroes-unbound-d10 .pdf-hero-villain-label input[type="radio"],
+.heroes-unbound-d10 .pdf-hero-villain-label input[type="checkbox"] {
+    accent-color: var(--color-blue);
+    margin: 0;
+    cursor: pointer;
+}
+
+.heroes-unbound-d10 .pdf-hero-villain-label input[type="checkbox"] {
+    width: 9px;
+    height: 9px;
+}
+
+/* Edit Toggle */
+.heroes-unbound-d10 .pdf-edit-toggle {
+    margin-left: auto;
+    cursor: pointer;
+    font-size: 12px;
+    color: #999;
+    opacity: 0.6;
+    transition: opacity 0.2s, color 0.2s;
+}
+
+.heroes-unbound-d10 .pdf-edit-toggle:hover {
+    opacity: 1;
+    color: #666;
+}
+
+.heroes-unbound-d10 .pdf-edit-toggle.active {
+    opacity: 1;
+    color: var(--color-blue);
+}
+
+/* Hide delete buttons when not in edit mode */
+.heroes-unbound-d10 [data-action="deleteItem"] {
+    display: none;
+}
+
+.heroes-unbound-d10.edit-mode [data-action="deleteItem"] {
+    display: inline-block;
+}
+
+/* Portrait */
+.heroes-unbound-d10 .pdf-header-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.heroes-unbound-d10 .pdf-portrait {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    border: 4px solid var(--color-blue);
+    object-fit: cover;
+    cursor: pointer;
+    background: var(--color-gray-lighter);
+}
+
+.heroes-unbound-d10 .pdf-portrait:hover {
+    border-color: var(--color-blue-dark);
+}
+
+/* Right Header */
+.heroes-unbound-d10 .pdf-header-right {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-brand-box {
+    background: var(--color-blue);
+    border-radius: var(--radius);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    position: relative;
+}
+
+.heroes-unbound-d10 .pdf-brand-title {
+    color: var(--color-white);
+    font-family: var(--font-main);
+    font-weight: 700;
+    font-style: italic;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Edit toggle inside brand banner */
+.heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgba(255,255,255,0.4);
+    font-size: 12px;
+}
+
+.heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle:hover {
+    color: rgba(255,255,255,0.7);
+}
+
+.heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle.active {
+    color: white;
+}
+
+.heroes-unbound-d10 .pdf-dice-box {
+    border: 2px solid var(--color-black);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+}
+
+.heroes-unbound-d10 .pdf-dice-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+}
+
+.heroes-unbound-d10 .pdf-dice-label {
+    font-weight: 600;
+    font-style: italic;
+}
+
+.heroes-unbound-d10 .pdf-dice-value {
+    font-weight: 700;
+}
+
+.heroes-unbound-d10 .pdf-xp-row {
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-xp-input {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 700;
+}
+
+.heroes-unbound-d10 .pdf-xp-input input {
+    width: 36px;
+    text-align: center;
+    padding: 1px 2px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 11px;
+}
+
+.heroes-unbound-d10 .pdf-dice-row.budget {
+    font-size: 10px;
+    padding: 3px 6px;
+    border-radius: var(--radius-sm);
+    margin-top: 4px;
+}
+
+.heroes-unbound-d10 .pdf-dice-row.budget.balanced {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.heroes-unbound-d10 .pdf-dice-row.budget.overspent {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.heroes-unbound-d10 .pdf-dice-row.budget.remaining {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* ============================================
+   Roller Buttons Row
+   ============================================ */
+.heroes-unbound-d10 .pdf-roller-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.heroes-unbound-d10 .pdf-roller-button {
+    padding: 5px 10px;
+    background: var(--color-blue);
+    color: var(--color-white);
+    border: 2px solid var(--color-blue-dark);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-main);
+    font-weight: 600;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.heroes-unbound-d10 .pdf-roller-button:hover {
+    background: var(--color-blue-dark);
+    transform: translateY(-1px);
+}
+
+.heroes-unbound-d10 .pdf-action-dice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: var(--color-blue);
+    border: 2px solid var(--color-blue-dark);
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    margin-left: auto;
+}
+
+.heroes-unbound-d10 .pdf-action-dice label {
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-white);
+}
+
+.heroes-unbound-d10 .pdf-action-dice input {
+    width: 40px;
+    text-align: center;
+    padding: 2px 4px;
+    border: 1px solid var(--color-white);
+    border-radius: var(--radius-sm);
+    background: var(--color-white);
+    font-weight: 600;
+}
+
+/* ============================================
+   Section Styles (shared)
+   ============================================ */
+.heroes-unbound-d10 .pdf-section {
+    border: 2px solid var(--color-black);
+    border-radius: var(--radius);
+    padding: 10px;
+    background: var(--color-white);
+}
+
+.heroes-unbound-d10 .pdf-section-title {
+    color: var(--color-blue);
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.heroes-unbound-d10 .pdf-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.heroes-unbound-d10 .pdf-section-header .pdf-section-title {
+    margin-bottom: 0;
+}
+
+.heroes-unbound-d10 .pdf-add-btn {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-blue);
+    color: var(--color-white);
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.15s;
+}
+
+.heroes-unbound-d10 .pdf-add-btn:hover {
+    background: var(--color-blue-dark);
+    transform: scale(1.1);
+}
+
+/* ============================================
+   Anchoring Statements
+   ============================================ */
+.heroes-unbound-d10 .pdf-anchoring {
+    padding: 8px 12px;
+}
+
+.heroes-unbound-d10 .pdf-anchoring .pdf-section-title {
+    margin-bottom: 6px;
+}
+
+.heroes-unbound-d10 .pdf-statement {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.heroes-unbound-d10 .pdf-statement:last-child {
+    margin-bottom: 0;
+}
+
+.heroes-unbound-d10 .pdf-statement-num {
+    font-weight: 600;
+    font-size: 11px;
+    padding-top: 4px;
+}
+
+.heroes-unbound-d10 .pdf-statement textarea {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 11px;
+    line-height: 1.4;
+    resize: none;
+    min-height: 20px;
+    padding: 2px 0;
+}
+
+/* ============================================
+   Attributes Row (Aptitudes + Resistances)
+   ============================================ */
+.heroes-unbound-d10 .pdf-attributes-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-attribute-row {
+    display: grid;
+    grid-template-columns: 90px 18px 45px 1fr;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--color-gray-light);
+}
+
+.heroes-unbound-d10 .pdf-attribute-row:last-child {
+    border-bottom: none;
+}
+
+.heroes-unbound-d10 .pdf-attribute-name {
+    font-weight: 600;
+    font-style: italic;
+    font-size: 11px;
+}
+
+.heroes-unbound-d10 .pdf-attribute-value {
+    background: var(--color-gray-lighter);
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 3px 6px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 11px;
+    width: 45px;
+}
+
+.heroes-unbound-d10 .pdf-attribute-value.pdf-current {
+    background: #fef3c7;
+    border-color: #fcd34d;
+}
+
+.heroes-unbound-d10 .pdf-attribute-notes {
+    border: none;
+    background: transparent;
+    font-size: 10px;
+    color: var(--color-gray);
+    font-style: italic;
+}
+
+/* Quick Roll die icon */
+.heroes-unbound-d10 .pdf-quick-roll {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    color: #9ca3af;
+    cursor: pointer;
+    transition: color 0.15s, transform 0.15s;
+    flex-shrink: 0;
+}
+
+.heroes-unbound-d10 .pdf-quick-roll:hover {
+    color: var(--color-blue);
+    transform: scale(1.15);
+}
+
+.heroes-unbound-d10 .pdf-quick-roll i {
+    font-size: 14px;
+}
+
+/* Spacer to align rows without die icons */
+.heroes-unbound-d10 .pdf-quick-roll-spacer {
+    width: 18px;
+    flex-shrink: 0;
+}
+
+.heroes-unbound-d10 .pdf-resistances .pdf-attribute-row {
+    grid-template-columns: 90px 18px 45px 45px 1fr;
+}
+
+/* ============================================
+   Main Content (Powers/Distinctions + Situations)
+   ============================================ */
+.heroes-unbound-d10 .pdf-main-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    min-height: 250px;
+}
+
+.heroes-unbound-d10 .pdf-left-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-right-column {
+    display: flex;
+    flex-direction: column;
+}
+
+.heroes-unbound-d10 .pdf-right-column .pdf-section {
+    flex: 1;
+}
+
+/* ============================================
+   List Items (Powers, Distinctions, Situations)
+   ============================================ */
+.heroes-unbound-d10 .pdf-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.heroes-unbound-d10 .pdf-item {
+    padding: 6px 8px;
+    background: var(--color-gray-lighter);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-gray-light);
+}
+
+.heroes-unbound-d10 .pdf-item-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-item-drag {
+    color: var(--color-gray);
+    cursor: grab;
+    font-size: 10px;
+}
+
+.heroes-unbound-d10 .pdf-item-drag:hover {
+    color: var(--color-black);
+}
+
+.heroes-unbound-d10 .pdf-item-name {
+    flex: 1;
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--color-black);
+    cursor: pointer;
+}
+
+.heroes-unbound-d10 .pdf-item-name:hover {
+    color: var(--color-blue);
+}
+
+/* Regular weight text within item names (parentheses, after colons) */
+.heroes-unbound-d10 .pdf-item-name .item-name-regular {
+    font-weight: 400;
+}
+
+.heroes-unbound-d10 .pdf-item-checkboxes {
+    display: flex;
+    gap: 2px;
+}
+
+.heroes-unbound-d10 .pdf-item-checkboxes input[type="checkbox"] {
+    width: 10px;
+    height: 10px;
+    cursor: pointer;
+    margin: 0;
+}
+
+.heroes-unbound-d10 .pdf-item-rating {
+    background: var(--color-white);
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 2px 8px;
+    font-weight: 600;
+    font-size: 11px;
+    min-width: 35px;
+    text-align: center;
+}
+
+.heroes-unbound-d10 .pdf-item-controls {
+    display: flex;
+    gap: 6px;
+}
+
+.heroes-unbound-d10 .pdf-item-control {
+    color: var(--color-gray);
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.heroes-unbound-d10 .pdf-item-control:hover {
+    color: var(--color-blue);
+}
+
+.heroes-unbound-d10 .pdf-item-desc {
+    margin-top: 4px;
+    padding-left: 18px;
+    padding-right: 80px;
+    font-size: 10px;
+    color: var(--color-gray);
+    font-style: italic;
+    line-height: 1.4;
+}
+
+.heroes-unbound-d10 .pdf-item-desc strong {
+    color: #555;
+    font-style: normal;
+}
+
+/* ============================================
+   Lifting and Running Card
+   ============================================ */
+.heroes-unbound-d10 .pdf-lifting-movement {
+    margin-bottom: 8px;
+}
+
+.heroes-unbound-d10 .pdf-lm-fields {
+    display: flex;
+    flex-direction: column;
+}
+
+.heroes-unbound-d10 .pdf-lm-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.heroes-unbound-d10 .pdf-lm-field:last-child {
+    border-bottom: none;
+}
+
+.heroes-unbound-d10 .pdf-lm-field:nth-child(odd) {
+    background: #f9fafb;
+}
+
+.heroes-unbound-d10 .pdf-lm-icon {
+    font-size: 10px;
+    color: #9ca3af;
+    width: 14px;
+    text-align: center;
+}
+
+.heroes-unbound-d10 .pdf-lm-label {
+    font-weight: 700;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-black);
+    width: 32px;
+}
+
+.heroes-unbound-d10 .pdf-lm-value {
+    flex: 1;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-black);
+    cursor: pointer;
+    padding: 2px 6px;
+}
+
+.heroes-unbound-d10 .pdf-lm-value:hover {
+    color: var(--color-blue);
+}
+
+/* ============================================
+   Notes Section
+   ============================================ */
+.heroes-unbound-d10 .pdf-notes-section {
+    border: 2px solid var(--color-black);
+    border-radius: var(--radius);
+    background: var(--color-white);
+}
+
+.heroes-unbound-d10 .pdf-notes-section summary {
+    padding: 8px 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.heroes-unbound-d10 .pdf-notes-section summary:hover {
+    background: var(--color-gray-lighter);
+}
+
+.heroes-unbound-d10 .pdf-notes-section textarea {
+    width: 100%;
+    border: none;
+    border-top: 1px solid var(--color-gray-light);
+    padding: 10px 12px;
+    font-size: 11px;
+    resize: vertical;
+    min-height: 80px;
+}
+
+/* ============================================
+   Crowd/Vehicle/Base Sheet Specific Styles
+   ============================================ */
+
+/* Rating inputs for Crowd sheet */
+.heroes-unbound-d10 .pdf-rating-inputs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.heroes-unbound-d10 .pdf-rating-input {
+    width: 40px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 12px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 2px 4px;
+}
+
+.heroes-unbound-d10 .pdf-rating-separator {
+    font-weight: 600;
+    color: var(--color-gray);
+}
+
+/* Defenses Row */
+.heroes-unbound-d10 .pdf-defenses-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--color-gray-lighter);
+    border: 2px solid var(--color-black);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+}
+
+.heroes-unbound-d10 .pdf-defense-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.heroes-unbound-d10 .pdf-defense-field label {
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.heroes-unbound-d10 .pdf-defense-input {
+    width: 45px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 11px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 4px;
+    background: var(--color-white);
+}
+
+.heroes-unbound-d10 .pdf-defense-input.disabled-field {
+    background: var(--color-gray-lighter);
+    color: var(--color-gray);
+}
+
+.heroes-unbound-d10 .pdf-size-select {
+    font-size: 10px;
+    padding: 3px 4px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    background: var(--color-white);
+}
+
+.heroes-unbound-d10 .pdf-size-checkboxes {
+    display: flex;
+    gap: 2px;
+}
+
+.heroes-unbound-d10 .pdf-size-checkboxes input[type="checkbox"] {
+    width: 12px;
+    height: 12px;
+    cursor: pointer;
+}
+
+/* AI Toggle in Roller Row */
+.heroes-unbound-d10 .pdf-ai-toggle {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    margin-left: auto;
+    padding: 4px 8px;
+    background: var(--color-white);
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.heroes-unbound-d10 .pdf-ai-toggle input[type="checkbox"] {
+    width: 12px;
+    height: 12px;
+    cursor: pointer;
+}
+
+/* Attributes Row (Aptitudes/Resistances side by side) - Vehicle/Base only */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes-row,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes-row .pdf-section,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-row .pdf-section {
+    flex: 1;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes-grid,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attribute-row,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attribute-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attribute-label,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attribute-label {
+    flex: 0 0 auto;
+    min-width: 75px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attribute-value,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attribute-value {
+    width: 40px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 11px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    background: var(--color-white);
+}
+
+/* Resistance labels (Cur/Max) - Vehicle/Base only */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-resistance-labels,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistance-labels {
+    display: flex;
+    gap: 8px;
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--color-gray);
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-resistance-labels span,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistance-labels span {
+    width: 40px;
+    text-align: center;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-resistance-values,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistance-values {
+    display: flex;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+
+/* Notes fields for vehicle/base aptitudes and resistances */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attribute-notes,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attribute-notes {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 10px;
+    color: var(--color-gray);
+    font-style: italic;
+    min-width: 0;
+}
+
+/* Inline resistance values for Base sheet */
+.heroes-unbound-d10 .pdf-resistance-values-inline {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.heroes-unbound-d10 .pdf-resistance-values-inline span {
+    font-weight: 600;
+    color: var(--color-gray);
+}
+
+/* Qualities section colors */
+.heroes-unbound-d10 .pdf-qualities .pdf-item {
+    background: #fef3c7;
+    border-color: #fcd34d;
+}
+
+.heroes-unbound-d10 .pdf-rated-qualities .pdf-item {
+    background: #fef9c3;
+    border-color: #fde047;
+}
+
+/* ============================================
+   Vehicle Sheet Specific Styles
+   ============================================ */
+
+/* Vehicle sheet form layout with 8px gaps */
+.heroes-unbound-d10 .pdf-vehicle-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    justify-content: flex-start;
+}
+
+/* Header and roller - no grow */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-header {
+    flex: 0 0 auto;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-roller-row {
+    flex: 0 0 auto;
+    margin: 0 !important;
+}
+
+/* Main content wrapper for scrollable area */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-main-content-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* Attributes section (Size, Physical Defense, Security) */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes .pdf-attributes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes .pdf-attribute-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes .pdf-attribute-row label {
+    min-width: 120px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes .pdf-attribute-input {
+    width: 45px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes .pdf-size-select {
+    font-size: 10px;
+    padding: 4px;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes .pdf-size-checkboxes {
+    display: flex;
+    gap: 4px;
+}
+
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes .pdf-size-checkboxes input[type="checkbox"] {
+    width: 12px;
+    height: 12px;
+}
+
+/* Tighter name box for vehicle sheet */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-name-box {
+    gap: 2px;
+    padding: 6px 10px;
+}
+
+/* Current resistance values get yellow background */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-resistance-values .pdf-current {
+    background: #fef3c7;
+    border-color: #fcd34d;
+}
+
+/* Notes section inside main content flow */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-notes-section {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+/* Remove min-height and margin on vehicle two-column so Notes flows tightly */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-main-content {
+    min-height: auto;
+    margin: 0;
+}
+
+/* Zero out attributes-row margin inside vehicle wrapper (parent gap handles spacing) */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes-row {
+    margin: 0;
+}
+
+/* ============================================
+   Base Sheet Specific Styles
+   ============================================ */
+
+/* Base sheet form layout with 8px gaps - content aligned to top */
+.heroes-unbound-d10 .pdf-base-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    justify-content: flex-start;
+    align-content: flex-start;
+}
+
+/* Tighter name box for base sheet */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-name-box {
+    gap: 2px;
+    padding: 6px 10px;
+}
+
+/* Base sheet attributes grid - additional styling */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-grid .pdf-attribute-row {
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--color-gray-light);
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-grid .pdf-attribute-row:last-child {
+    border-bottom: none;
+}
+
+/* Resistance values with current/max */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistance-values {
+    display: flex;
+    gap: 4px;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistance-values .pdf-current {
+    background: #fef3c7;
+    border-color: #fcd34d;
+}
+
+/* Override global margin for base sheet - gap handles spacing */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-row {
+    margin-bottom: 0;
+}
+
+/* Header - align all columns to top, no grow */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-header {
+    margin-bottom: 0 !important;
+    align-items: start;
+    flex: 0 0 auto;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-header-left,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-header-right {
+    gap: 8px;
+    align-self: start;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-header-center {
+    align-self: start;
+}
+
+/* Name box - match portrait height */
+/* Portrait: 130px + 4px border × 2 = 138px */
+/* Team box: 36px, Gap: 8px = 44px used */
+/* Remaining: 138px - 44px = 94px, but borders need more */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-name-box {
+    height: 94px !important;
+    box-sizing: border-box;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+/* Dice box - match portrait height */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-dice-box {
+    height: 94px !important;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    flex-shrink: 0;
+}
+
+/* Make left and right columns match portrait total height */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-header-left,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-header-right {
+    gap: 8px;
+    align-self: start;
+    height: 132px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Team and brand boxes fixed height */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-team-box,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-brand-box {
+    flex: 0 0 36px;
+}
+
+/* Name and dice boxes fill remaining space */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-name-box,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-dice-box {
+    flex: 1 1 auto;
+    height: auto !important;
+}
+
+/* Roller row - no grow, just content height */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-roller-row {
+    margin: 0 !important;
+    flex: 0 0 auto;
+}
+
+/* Main content single column with 8px gap */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-main-content.pdf-single-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* Sections in single column */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-section {
+    flex-shrink: 0;
+}
+
+/* Attributes section styling */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes {
+    min-height: auto;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-list .pdf-attribute-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-list .pdf-attribute-row label {
+    min-width: 120px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attribute-input {
+    width: 45px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 11px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 4px;
+    background: var(--color-white);
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-size-select {
+    font-size: 11px;
+    padding: 4px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-size-checkboxes {
+    display: flex;
+    gap: 4px;
+    margin-left: 8px;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-size-checkboxes input[type="checkbox"] {
+    width: 12px;
+    height: 12px;
+}
+
+/* Resistance row inputs */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistance-inputs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistance-inputs span {
+    font-weight: 600;
+    color: var(--color-gray);
+}
+
+/* Current value (first input) gets yellow background */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistance-inputs input:first-child {
+    background: #fef3c7;
+}
+
+/* Creation Dice Pool input */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-dice-input {
+    width: 50px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 14px;
+    background: var(--color-white);
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 2px 4px;
+}
+
+/* Notes section spacing - inside main content */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-notes-section {
+    margin: 0;
+}
+
+/* ============================================
+   Crowd Sheet Specific Styles
+   ============================================ */
+
+/* Ensure proper flex flow for crowd sheet form */
+.heroes-unbound-d10 .pdf-crowd-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet > * {
+    flex: 0 0 auto;
+}
+
+/* Header constraints - 8px gap between elements, don't stretch */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-header {
+    align-items: start;
+    position: relative;
+    grid-template-columns: 1fr 130px 1fr; /* Left column, portrait space, right column */
+    margin-bottom: 0; /* Gap handled by parent */
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-header-left,
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-header-right {
+    gap: 8px;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-header-center {
+    justify-self: center;
+    align-self: start;
+}
+
+/* Title boxes - ensure same height */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-team-box,
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-brand-box {
+    height: 36px;
+    flex-shrink: 0;
+}
+
+/* Roller grid - 2x2 colored buttons, extends to bottom of portrait */
+/* Portrait visual height: 130px + 4px border × 2 = 138px */
+/* Calculation: 138px - 36px brand box - 8px gap = 94px */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-roller-grid {
+    display: none; /* No longer using roller grid */
+}
+
+/* Relationship box - stretches to match name box */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-relationship-box {
+    border: 2px solid var(--color-black);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    box-sizing: border-box;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-relationship-label {
+    font-weight: 600;
+    font-style: italic;
+    font-size: 10px;
+    color: var(--color-black);
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-relationship-value {
+    flex: 1;
+    font-family: var(--font-main);
+    font-size: 12px;
+    line-height: 1.3;
+    border: none;
+    background: transparent;
+    padding: 0;
+    resize: none;
+    color: var(--color-text);
+}
+
+/* Compact name box - stretches to fill column alongside team box */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-name-box.pdf-compact {
+    padding: 8px 10px 8px 10px;
+    gap: 0;
+    flex: 1;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-name-box.pdf-compact .pdf-hero-name {
+    font-size: 24px;
+    margin: 0;
+    padding: 0;
+    line-height: 1.1;
+}
+
+/* Type dropdown row - very compact and subtle */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-type-row {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    padding: 0;
+    margin: 2px 0 0 0;
+    height: 12px;
+    line-height: 1;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-type-select {
+    font-size: 9px;
+    font-weight: 500;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    color: #999;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 10px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0 center;
+    line-height: 1;
+    height: 12px;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-type-select:hover {
+    color: #666;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-size-inline {
+    font-size: 9px;
+    color: #aaa;
+    line-height: 1;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-size-input {
+    width: 20px;
+    text-align: center;
+    font-weight: 500;
+    font-size: 9px;
+    border: none;
+    border-bottom: 1px solid #ccc;
+    border-radius: 0;
+    padding: 0 2px;
+    margin: 0;
+    background: transparent;
+    color: #999;
+    line-height: 1;
+    height: 12px;
+}
+
+/* Rating row - horizontal layout */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    margin-top: 8px;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-value,
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-max {
+    width: 38px !important;
+    text-align: center;
+    font-weight: 600;
+    font-size: 11px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 3px 4px;
+    background: var(--color-white);
+}
+
+/* Current value gets yellow background */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-value {
+    background: #fef3c7 !important;
+    border-color: #fcd34d !important;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-max {
+    background: var(--color-white) !important;
+    color: var(--color-text) !important;
+    border-color: var(--color-gray-light) !important;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-separator {
+    font-weight: 600;
+    color: var(--color-gray);
+}
+
+/* Smaller checkboxes for crowd sheet - match hero distinctions */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-item-checkboxes input[type="checkbox"] {
+    width: 8px;
+    height: 8px;
+    cursor: pointer;
+    margin: 0;
+}
+
+/* Consistent item height for crowd sheet */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-item-main {
+    min-height: 20px;
+}
+
+/* Crowd sheet uses standard roller buttons now */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-roller-row {
+    flex: 0 0 auto;
+    margin: 0 !important;
+}
+
+/* Main content spacing for crowd sheet */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-main-content {
+    margin: 0;
+    min-height: auto;
+}
+
+/* Notes section spacing */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-notes-section {
+    margin: 0;
+}
+
+/* Two columns - don't stretch to equal heights */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-two-column {
+    align-items: start;
+    height: auto;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-column {
+    height: auto;
+}
+
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-qualities,
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-rated-qualities {
+    min-height: 80px;
+    height: auto;
+}
+
+/* ============================================
+   Situational Colors for Items
+   ============================================ */
+.heroes-unbound-d10 .pdf-distinctions .pdf-item {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+}
+
+.heroes-unbound-d10 .pdf-powers .pdf-item {
+    background: #dbeafe;
+    border-color: #93c5fd;
+}
+
+.heroes-unbound-d10 .pdf-situations .pdf-item {
+    background: #fef3c7;
+    border-color: #fcd34d;
+}
+
+/* ============================================
+   Utility Classes
+   ============================================ */
+.heroes-unbound-d10 input:focus,
+.heroes-unbound-d10 textarea:focus {
+    outline: 2px solid var(--color-blue);
+    outline-offset: 1px;
+}
+
+/* ============================================
+   Golden Age Theme
+   Late 1930s – Early 1950s
+   Warm newsprint, bold reds and golds, heavy inks
+   ============================================ */
+body.theme-neo-golden .heroes-unbound-d10 {
+    --color-blue: #b22234;
+    --color-blue-dark: #8b1a28;
+    --color-red: #1a2744;
+}
+
+body.theme-neo-golden .heroes-unbound-d10.sheet .window-content {
+    background: #f5f0e1;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-section {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-name-box {
+    border-color: #d4c9a8;
+    background: #faf6eb;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-dice-box {
+    border-color: #d4c9a8;
+    background: #faf6eb;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-hero-name {
+    color: #1a2744;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-section-title {
+    color: #c5960c;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-portrait {
+    border-color: #b22234;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-portrait:hover {
+    border-color: #8b1a28;
+}
+
+/* Golden Age item tints - warm */
+body.theme-neo-golden .heroes-unbound-d10 .pdf-distinctions .pdf-item {
+    background: #fdf6e3;
+    border-color: #e6d5a8;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-powers .pdf-item {
+    background: #fef0e1;
+    border-color: #e8c9a0;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-situations .pdf-item {
+    background: #f5ebe0;
+    border-color: #d5c4a1;
+}
+
+/* Golden Age inputs and fields */
+body.theme-neo-golden .heroes-unbound-d10 .pdf-attribute-value {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-item-rating {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-lm-field {
+    background: #faf6eb;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 input:focus,
+body.theme-neo-golden .heroes-unbound-d10 textarea:focus {
+    outline-color: #b22234;
+}
+
+/* Golden Age section dividers */
+body.theme-neo-golden .heroes-unbound-d10 .pdf-attribute-row {
+    border-bottom-color: #d4c9a8;
+}
+
+/* Golden Age base/vehicle sheets */
+body.theme-neo-golden .heroes-unbound-d10 .pdf-attribute-input {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-size-select {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+/* Golden Age notes section */
+body.theme-neo-golden .heroes-unbound-d10 .pdf-notes-section {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-notes-section summary {
+    color: #c5960c;
+}
+
+/* Golden Age crowd sheet */
+body.theme-neo-golden .heroes-unbound-d10 .pdf-crowd-rating-value,
+body.theme-neo-golden .heroes-unbound-d10 .pdf-crowd-rating-max {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-relationship-value,
+body.theme-neo-golden .heroes-unbound-d10 .pdf-relationship-box {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .pdf-crowd-type-select {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+/* Golden Age item sheet dialogs */
+body.theme-neo-golden .heroes-unbound-d10 .sheet-header {
+    background: #f0eadb;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .sheet-header h1 input {
+    color: #1a2744;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .sheet-body {
+    background: #f5f0e1;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .form-group input[type="text"],
+body.theme-neo-golden .heroes-unbound-d10 .form-group input[type="number"] {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+body.theme-neo-golden .heroes-unbound-d10 .form-group textarea {
+    background: #faf6eb;
+    border-color: #d4c9a8;
+}
+
+/* ============================================
+   Silver Age Theme
+   Late 1950s – Early 1970s
+   Cool whites, cosmic purples, bright emeralds
+   ============================================ */
+body.theme-neo-silver .heroes-unbound-d10 {
+    --color-blue: #7b2d8e;
+    --color-blue-dark: #5e1f6e;
+    --color-red: #4a1259;
+}
+
+body.theme-neo-silver .heroes-unbound-d10.sheet .window-content {
+    background: #f5f7fa;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-section {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-name-box {
+    border-color: #d8d4e0;
+    background: #fafafc;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-dice-box {
+    border-color: #d8d4e0;
+    background: #fafafc;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-hero-name {
+    color: #4a1259;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-section-title {
+    color: #1a9e5c;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-portrait {
+    border-color: #7b2d8e;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-portrait:hover {
+    border-color: #5e1f6e;
+}
+
+/* Silver Age item tints - cool */
+body.theme-neo-silver .heroes-unbound-d10 .pdf-distinctions .pdf-item {
+    background: #f3f0f7;
+    border-color: #d4cce0;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-powers .pdf-item {
+    background: #edf7f0;
+    border-color: #b8e0c8;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-situations .pdf-item {
+    background: #f0f3f7;
+    border-color: #c8d0e0;
+}
+
+/* Silver Age inputs and fields */
+body.theme-neo-silver .heroes-unbound-d10 .pdf-attribute-value {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-item-rating {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-lm-field {
+    background: #fafafc;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 input:focus,
+body.theme-neo-silver .heroes-unbound-d10 textarea:focus {
+    outline-color: #7b2d8e;
+}
+
+/* Silver Age section dividers */
+body.theme-neo-silver .heroes-unbound-d10 .pdf-attribute-row {
+    border-bottom-color: #d8d4e0;
+}
+
+/* Silver Age base/vehicle sheets */
+body.theme-neo-silver .heroes-unbound-d10 .pdf-attribute-input {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-size-select {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+/* Silver Age notes section */
+body.theme-neo-silver .heroes-unbound-d10 .pdf-notes-section {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-notes-section summary {
+    color: #1a9e5c;
+}
+
+/* Silver Age crowd sheet */
+body.theme-neo-silver .heroes-unbound-d10 .pdf-crowd-rating-value,
+body.theme-neo-silver .heroes-unbound-d10 .pdf-crowd-rating-max {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-relationship-value,
+body.theme-neo-silver .heroes-unbound-d10 .pdf-relationship-box {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .pdf-crowd-type-select {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+/* Silver Age item sheet dialogs */
+body.theme-neo-silver .heroes-unbound-d10 .sheet-header {
+    background: #eeecf3;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .sheet-header h1 input {
+    color: #4a1259;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .sheet-body {
+    background: #f5f7fa;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .form-group input[type="text"],
+body.theme-neo-silver .heroes-unbound-d10 .form-group input[type="number"] {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+body.theme-neo-silver .heroes-unbound-d10 .form-group textarea {
+    background: #fafafc;
+    border-color: #d8d4e0;
+}
+
+/* ============================================
+   Saturday Morning Theme
+   Super Friends, X-Men TAS, Spider-Man & Friends
+   Bright, warm, playful, energetic
+   ============================================ */
+body.theme-saturday .heroes-unbound-d10 {
+    --color-blue: #e86c2a;
+    --color-blue-dark: #c85a20;
+    --color-red: #2563eb;
+}
+
+body.theme-saturday .heroes-unbound-d10.sheet .window-content {
+    background: #fffdf5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-section {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-name-box {
+    border-color: #f0d9b5;
+    background: #fff9ee;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-dice-box {
+    border-color: #f0d9b5;
+    background: #fff9ee;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-hero-name {
+    color: #2563eb;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-section-title {
+    color: #d63384;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-portrait {
+    border-color: #e86c2a;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-portrait:hover {
+    border-color: #c85a20;
+}
+
+/* Saturday Morning item tints - warm pastels */
+body.theme-saturday .heroes-unbound-d10 .pdf-distinctions .pdf-item {
+    background: #fff0e6;
+    border-color: #f5c9a8;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-powers .pdf-item {
+    background: #fce7f3;
+    border-color: #f0b4d4;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-situations .pdf-item {
+    background: #fef9e7;
+    border-color: #f0e0a0;
+}
+
+/* Saturday Morning inputs and fields */
+body.theme-saturday .heroes-unbound-d10 .pdf-attribute-value {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-item-rating {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-lm-field {
+    background: #fff9ee;
+}
+
+body.theme-saturday .heroes-unbound-d10 input:focus,
+body.theme-saturday .heroes-unbound-d10 textarea:focus {
+    outline-color: #e86c2a;
+}
+
+/* Saturday Morning section dividers */
+body.theme-saturday .heroes-unbound-d10 .pdf-attribute-row {
+    border-bottom-color: #f0d9b5;
+}
+
+/* Saturday Morning base/vehicle sheets */
+body.theme-saturday .heroes-unbound-d10 .pdf-attribute-input {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-size-select {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+/* Saturday Morning notes section */
+body.theme-saturday .heroes-unbound-d10 .pdf-notes-section {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-notes-section summary {
+    color: #d63384;
+}
+
+/* Saturday Morning crowd sheet */
+body.theme-saturday .heroes-unbound-d10 .pdf-crowd-rating-value,
+body.theme-saturday .heroes-unbound-d10 .pdf-crowd-rating-max {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-relationship-value,
+body.theme-saturday .heroes-unbound-d10 .pdf-relationship-box {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .pdf-crowd-type-select {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+/* Saturday Morning item sheet dialogs */
+body.theme-saturday .heroes-unbound-d10 .sheet-header {
+    background: #fff0e0;
+}
+
+body.theme-saturday .heroes-unbound-d10 .sheet-header h1 input {
+    color: #2563eb;
+}
+
+body.theme-saturday .heroes-unbound-d10 .sheet-body {
+    background: #fffdf5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .form-group input[type="text"],
+body.theme-saturday .heroes-unbound-d10 .form-group input[type="number"] {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+body.theme-saturday .heroes-unbound-d10 .form-group textarea {
+    background: #fff9ee;
+    border-color: #f0d9b5;
+}
+
+/* ============================================
+   Noir Theme
+   Sin City, Batman Year One, Gotham Central
+   High contrast black/white, amber accent
+   ============================================ */
+body.theme-noir .heroes-unbound-d10 {
+    --color-blue: #8b6914;
+    --color-blue-dark: #6b5010;
+    --color-red: #d4a04a;
+}
+
+body.theme-noir .heroes-unbound-d10.sheet .window-content {
+    background: #141417;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-section {
+    background: #1e1e22;
+    border-color: #3a3a40;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-name-box {
+    border-color: #3a3a40;
+    background: #1e1e22;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-dice-box {
+    border-color: #3a3a40;
+    background: #1e1e22;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-hero-name {
+    color: #d4a04a;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-section-title {
+    color: #c9a23c;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-portrait {
+    border-color: #d4a04a;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-portrait:hover {
+    border-color: #e8b85a;
+}
+
+/* Noir: All text and labels */
+body.theme-noir .heroes-unbound-d10 .pdf-field-label,
+body.theme-noir .heroes-unbound-d10 .pdf-dice-label,
+body.theme-noir .heroes-unbound-d10 .pdf-attribute-name,
+body.theme-noir .heroes-unbound-d10 .pdf-attribute-label,
+body.theme-noir .heroes-unbound-d10 .pdf-statement-num,
+body.theme-noir .heroes-unbound-d10 .pdf-crowd-rating-label,
+body.theme-noir .heroes-unbound-d10 .pdf-crowd-rating-separator,
+body.theme-noir .heroes-unbound-d10 .pdf-crowd-size-inline {
+    color: #c0c0c0 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-attribute-row label {
+    color: #c0c0c0 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-dice-value {
+    color: #e8e8e8 !important;
+    font-weight: 700;
+}
+
+/* Noir: Inputs and fields */
+body.theme-noir .heroes-unbound-d10 .pdf-attribute-value,
+body.theme-noir .heroes-unbound-d10 .pdf-attribute-input,
+body.theme-noir .heroes-unbound-d10 .pdf-dice-input {
+    background: #282830 !important;
+    border-color: #3a3a40 !important;
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-attribute-value.pdf-current {
+    background: #2e2a20 !important;
+    border-color: #4a4530 !important;
+    color: #d4a04a !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-item-rating {
+    background: #282830;
+    border-color: #3a3a40;
+    color: #d4d4d4;
+}
+
+/* Noir: XP row */
+body.theme-noir .heroes-unbound-d10 .pdf-xp-input {
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-xp-input input {
+    background: #282830 !important;
+    border-color: #3a3a40 !important;
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-xp-input span {
+    color: #d4d4d4 !important;
+}
+
+/* Noir: Action dice */
+body.theme-noir .heroes-unbound-d10 .pdf-action-dice input {
+    background: #282830 !important;
+    border-color: #3a3a40 !important;
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-action-dice label {
+    color: #c0c0c0;
+}
+
+/* Noir: Text fields and textareas */
+body.theme-noir .heroes-unbound-d10 .pdf-field-value,
+body.theme-noir .heroes-unbound-d10 .pdf-statement textarea,
+body.theme-noir .heroes-unbound-d10 .pdf-attribute-notes,
+body.theme-noir .heroes-unbound-d10 .pdf-notes-section textarea {
+    color: #d4d4d4 !important;
+    background: #1e1e22 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-roller-row input {
+    background: #1e1e22;
+    border-color: #3a3a40;
+    color: #d4d4d4;
+}
+
+/* Noir: Item tints - very subtle, desaturated */
+body.theme-noir .heroes-unbound-d10 .pdf-distinctions .pdf-item {
+    background: #22222a;
+    border-color: #3a3a44;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-powers .pdf-item {
+    background: #1e2228;
+    border-color: #343a44;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-situations .pdf-item {
+    background: #28251e;
+    border-color: #44403a;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-item-name {
+    color: #d4d4d4;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-item-desc {
+    color: #909090;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-item-desc strong {
+    color: #b0b0b0;
+}
+
+/* Noir: Budget/Validation Bars */
+body.theme-noir .heroes-unbound-d10 .pdf-dice-row.budget.balanced {
+    background: #1a2e1a !important;
+    color: #6ee7b7 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-dice-row.budget.overspent {
+    background: #2e1a1a !important;
+    color: #fca5a5 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-dice-row.budget.remaining {
+    background: #2e2a1a !important;
+    color: #d4a04a !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-dice-row.budget .pdf-dice-label {
+    color: inherit !important;
+}
+
+/* Noir: Lifting and Running */
+body.theme-noir .heroes-unbound-d10 .pdf-lm-label {
+    color: #c0c0c0 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-lm-value {
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-lm-icon {
+    color: #808080;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-lm-field {
+    background: #222226;
+}
+
+/* Noir: Size select */
+body.theme-noir .heroes-unbound-d10 .pdf-size-select {
+    background: #282830 !important;
+    border-color: #3a3a40 !important;
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-size-checkboxes input[type="checkbox"] {
+    accent-color: #d4a04a;
+}
+
+/* Noir: Crowd sheet */
+body.theme-noir .heroes-unbound-d10 .pdf-crowd-rating-value,
+body.theme-noir .heroes-unbound-d10 .pdf-crowd-rating-max {
+    background: #282830 !important;
+    border-color: #3a3a40 !important;
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-relationship-label {
+    color: #808080;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-relationship-value,
+body.theme-noir .heroes-unbound-d10 .pdf-relationship-box {
+    background: #1e1e22;
+    border-color: #3a3a40;
+    color: #d4d4d4;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-crowd-type-select {
+    background: #282830;
+    border-color: #3a3a40;
+    color: #d4d4d4;
+}
+
+/* Noir: Notes section */
+body.theme-noir .heroes-unbound-d10 .pdf-notes-section {
+    background: #1e1e22 !important;
+    border-color: #3a3a40 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-notes-section summary {
+    color: #c9a23c !important;
+}
+
+/* Noir: Quick roll icons */
+body.theme-noir .heroes-unbound-d10 .pdf-quick-roll {
+    color: #808080;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-quick-roll:hover {
+    color: #d4a04a;
+}
+
+/* Hero/Villain radio and Sentient checkbox */
+body.theme-noir .heroes-unbound-d10 .pdf-hero-villain-label {
+    color: #808080 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-hero-villain-label input[type="radio"],
+body.theme-noir .heroes-unbound-d10 .pdf-hero-villain-label input[type="checkbox"] {
+    accent-color: #d4a04a;
+}
+
+/* Edit toggle in banner */
+body.theme-noir .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle {
+    color: rgba(255,255,255,0.3);
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle:hover {
+    color: rgba(255,255,255,0.6);
+}
+
+body.theme-noir .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle.active {
+    color: white;
+}
+
+/* Noir: Focus outline */
+body.theme-noir .heroes-unbound-d10 input:focus,
+body.theme-noir .heroes-unbound-d10 textarea:focus {
+    outline-color: #d4a04a;
+}
+
+/* Noir: Item sheet dialogs */
+body.theme-noir .heroes-unbound-d10 .sheet-header {
+    background: #1e1e22 !important;
+    border-bottom: 1px solid #3a3a40 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .sheet-header h1 input {
+    color: #d4a04a !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .sheet-body {
+    background: #141417 !important;
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .form-group label {
+    color: #c0c0c0 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .form-group input[type="text"],
+body.theme-noir .heroes-unbound-d10 .form-group input[type="number"] {
+    background: #282830 !important;
+    border: 1px solid #3a3a40 !important;
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .form-group textarea {
+    background: #1e1e22 !important;
+    border: 1px solid #3a3a40 !important;
+    color: #d4d4d4 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .form-group input::placeholder,
+body.theme-noir .heroes-unbound-d10 .form-group textarea::placeholder {
+    color: #606060 !important;
+}
+
+body.theme-noir .heroes-unbound-d10 .form-group input[type="checkbox"] {
+    accent-color: #d4a04a;
+}
+
+/* ============================================
+   Foundry Dark Theme Support
+   ============================================ */
+body.theme-dark-modern .heroes-unbound-d10.sheet .window-content {
+    background: #2a2a2a;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-section {
+    background: #3a3a3a;
+    border-color: #555;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-name-box,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-box {
+    border-color: #555;
+    background: #3a3a3a;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-hero-name {
+    color: #ef4444;
+}
+
+/* === ALL labels and text in dark mode === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-field-label,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-label,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-name,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-label,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-statement-num,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-rating-label,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-rating-separator,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-size-inline {
+    color: #e0e0e0 !important;
+}
+
+/* Generic labels in attribute rows (Size:, Material Strength:, Security:, etc.) */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-row label {
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-section-title {
+    color: #60a5fa;
+}
+
+/* === Items === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-item {
+    background: #404040;
+    border-color: #555;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-item-name {
+    color: #e0e0e0;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-item-desc {
+    color: #a0a0a0;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-item-desc strong {
+    color: #c0c0c0;
+}
+
+/* === All input fields and value boxes === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-value,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-input,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-input {
+    background: #4a4a4a !important;
+    border-color: #555 !important;
+    color: #e0e0e0 !important;
+}
+
+/* Current resistance values (the yellow-tinted ones) */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-value.pdf-current {
+    background: #4a4a3a !important;
+    border-color: #666 !important;
+    color: #fcd34d !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-item-rating {
+    background: #4a4a4a;
+    border-color: #555;
+    color: #e0e0e0;
+}
+
+/* === Hero: Creation Pool, XP, Dice Values === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-value {
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-roller-row input,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-experience {
+    background: #3a3a3a;
+    border-color: #555;
+    color: #e0e0e0;
+}
+
+/* Action dice input */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-action-dice input {
+    background: #4a4a4a !important;
+    border-color: #555 !important;
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-action-dice label {
+    color: #e0e0e0;
+}
+
+/* XP row */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-xp-input {
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-xp-input input {
+    background: #4a4a4a !important;
+    border-color: #555 !important;
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-xp-input span {
+    color: #e0e0e0 !important;
+}
+
+/* === Text fields, textareas, notes === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-field-value,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-statement textarea,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-notes,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-notes-section textarea {
+    color: #e0e0e0 !important;
+    background: #3a3a3a !important;
+}
+
+/* === Item category tints === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-distinctions .pdf-item {
+    background: #2d4a5e;
+    border-color: #4a7a9e;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-powers .pdf-item {
+    background: #2d3e5e;
+    border-color: #4a6a9e;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-situations .pdf-item {
+    background: #5e4a2d;
+    border-color: #9e7a4a;
+}
+
+/* === Budget/Validation Bars (all sheets) === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-row.budget.balanced {
+    background: #1a3a2a !important;
+    color: #6ee7b7 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-row.budget.overspent {
+    background: #3a1a1a !important;
+    color: #fca5a5 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-row.budget.remaining {
+    background: #3a2e1a !important;
+    color: #fcd34d !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-row.budget .pdf-dice-label {
+    color: inherit !important;
+}
+
+/* === Lifting and Running (Hero + Vehicle) === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-lm-label {
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-lm-value {
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-lm-icon {
+    color: #a0a0a0;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-lm-field {
+    background: #404040;
+}
+
+/* === Base + Vehicle: Size select === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-size-select {
+    background: #4a4a4a !important;
+    border-color: #555 !important;
+    color: #e0e0e0 !important;
+}
+
+/* === Size checkboxes === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-size-checkboxes input[type="checkbox"] {
+    accent-color: #60a5fa;
+}
+
+/* === Crowd Sheet === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-rating-value,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-rating-max {
+    background: #4a4a4a !important;
+    border-color: #555 !important;
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-relationship-label {
+    color: #a0a0a0;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-relationship-value,
+body.theme-dark-modern .heroes-unbound-d10 .pdf-relationship-box {
+    background: #3a3a3a;
+    border-color: #555;
+    color: #e0e0e0;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-type-select {
+    background: #4a4a4a;
+    border-color: #555;
+    color: #e0e0e0;
+}
+
+/* === Notes section (all sheets) === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-notes-section {
+    background: #3a3a3a !important;
+    border-color: #555 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-notes-section summary {
+    color: #60a5fa !important;
+}
+
+/* === Quick roll dice icons === */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-quick-roll {
+    color: #a0a0a0;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-quick-roll:hover {
+    color: #60a5fa;
+}
+
+/* Hero/Villain radio and Sentient checkbox */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-hero-villain-label {
+    color: #a0a0a0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-hero-villain-label input[type="radio"],
+body.theme-dark-modern .heroes-unbound-d10 .pdf-hero-villain-label input[type="checkbox"] {
+    accent-color: #60a5fa;
+}
+
+/* Edit toggle in banner */
+body.theme-dark-modern .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle {
+    color: rgba(255,255,255,0.3);
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle:hover {
+    color: rgba(255,255,255,0.6);
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle.active {
+    color: white;
+}
+
+/* === Item Sheet Dialogs (Distinctions, Powers, Situations, Qualities) === */
+
+/* Window background for item sheets */
+.theme-dark-modern .window-content:has(.heroes-unbound-d10) {
+    background: #2a2a2a !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .sheet-header {
+    background: #3a3a3a !important;
+    border-bottom: 1px solid #555 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .sheet-header h1 input {
+    color: #ef4444 !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .sheet-body {
+    background: #2a2a2a !important;
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .form-group label {
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .form-group input[type="text"],
+body.theme-dark-modern .heroes-unbound-d10 .form-group input[type="number"] {
+    background: #4a4a4a !important;
+    border: 1px solid #555 !important;
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .form-group textarea {
+    background: #3a3a3a !important;
+    border: 1px solid #555 !important;
+    color: #e0e0e0 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .form-group input::placeholder,
+body.theme-dark-modern .heroes-unbound-d10 .form-group textarea::placeholder {
+    color: #888 !important;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .form-group input[type="checkbox"] {
+    accent-color: #60a5fa;
+}
+
+body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
+    color: #e0e0e0 !important;
+}
+
+/* ============================================
+   Foundry Chat Panel Overrides
+   ============================================ */
+
+/* Chat message cards - remove parchment, go white */
+.chat-message {
+    background: #ffffff !important;
+    border: 1px solid #e0e0e0 !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important;
+}
+
+/* Chat message header (sender name / timestamp row) */
+.chat-message .message-header {
+    background: transparent !important;
+}
+
+/* Chat log container */
+#chat-log {
+    background: #f5f5f5 !important;
+}
+
+/* Chat input area at the bottom */
+#chat-form textarea,
+#chat-form input {
+    background: #ffffff !important;
+    border: 1px solid #ddd !important;
+}
+
+/* The sidebar panel background when chat tab is active */
+.sidebar-tab[data-tab="chat"] {
+    background: #f5f5f5 !important;
+}
+
+/* ============================================
+   Chat Message Styling - Comic Book Theme
+   ============================================ */
+
+/* Base chat container */
+.hu-chat {
+    background: #ffffff;
+    border-radius: 6px;
+    padding: 10px 12px 8px 12px;
+    border-left: 4px solid #999;
+    margin: -4px -6px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Roll type header - Bangers font */
+.hu-chat h3 {
+    font-family: 'Bangers', cursive;
+    font-size: 24px;
+    letter-spacing: 1px;
+    margin: 0 0 6px 0;
+    padding: 0;
+    border: none;
+    line-height: 1.2;
+}
+
+/* Body text */
+.hu-chat p {
+    margin: 2px 0;
+    font-size: 12px;
+    color: #333;
+}
+
+/* Emphasis text (fractional die notes, target instructions) */
+.hu-chat em {
+    color: #666;
+    font-size: 11px;
+}
+
+/* Result lines (Total, Using, Success/Failure) */
+.hu-chat strong {
+    font-size: 13px;
+}
+
+/* Success styling */
+.hu-chat p strong:first-child {
+    display: inline-block;
+    margin-top: 4px;
+}
+
+/* --- Color coding by roll type --- */
+
+/* Initiative - Blue */
+.hu-chat-initiative {
+    border-left-color: var(--color-blue, #0077b6);
+}
+.hu-chat-initiative h3 {
+    color: var(--color-blue, #0077b6);
+}
+
+/* Attack - Red */
+.hu-chat-attack {
+    border-left-color: #c0392b;
+}
+.hu-chat-attack h3 {
+    color: #c0392b;
+}
+
+/* Defense - Green */
+.hu-chat-defense {
+    border-left-color: #27ae60;
+}
+.hu-chat-defense h3 {
+    color: #27ae60;
+}
+
+/* Action - Orange */
+.hu-chat-action {
+    border-left-color: #e67e22;
+}
+.hu-chat-action h3 {
+    color: #e67e22;
+}
+
+/* --- Style Foundry's dice result boxes below the flavor --- */
+
+/* Target the dice formula box - light blue narration box */
+.chat-message:has(.hu-chat) .dice-roll .dice-formula {
+    display: none;
+}
+
+/* Hide the dice total box - our flavor HTML displays the result */
+.chat-message:has(.hu-chat) .dice-roll .dice-total {
+    display: none;
+}
+
+/* Tactical callout line — primary result display */
+.hu-callout {
+    display: block;
+    background: #fef9e7;
+    border: 2px solid #d4ac0d;
+    color: #7d6608;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    text-align: center;
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin-top: 6px;
+}
+
+/* Success result */
+.hu-success {
+    display: block;
+    background: #eafaf1;
+    border: 2px solid #27ae60;
+    color: #1e8449;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    text-align: center;
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin-top: 6px;
+}
+
+/* Failure result */
+.hu-failure {
+    display: block;
+    background: #fdedec;
+    border: 2px solid #c0392b;
+    color: #a93226;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    text-align: center;
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin-top: 6px;
+}
+
+/* White background for the overall chat message card */
+.chat-message:has(.hu-chat) .message-content {
+    background: #ffffff;
+    border-radius: 6px;
+}
+
+/* ============================================
+   Print Button
+   ============================================ */
+.heroes-unbound-d10 .pdf-print-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    gap: 6px;
+    width: fit-content;
+    margin: 12px auto 8px auto;
+    padding: 6px 16px;
+    background: var(--color-gray-lighter);
+    border: 1px solid var(--color-gray-light);
+    border-radius: 4px;
+    color: var(--color-gray);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 12px;
+}
+
+.heroes-unbound-d10 .pdf-print-btn:hover {
+    background: var(--color-blue);
+    border-color: var(--color-blue);
+    color: white;
+}
+
+.heroes-unbound-d10 .pdf-print-btn i {
+    font-size: 14px;
+}
+
+/* ============================================
+   Print Styles
+   ============================================ */
+@media print {
+    /* Page setup - eliminate default margins that can cause artifacts */
+    @page {
+        margin: 0.25in;
+        size: auto;
+    }
+    
+    /* Reset everything for printing */
+    * {
+        overflow: visible !important;
+    }
+    
+    /* Hide Foundry window chrome */
+    .window-app .window-header,
+    .window-app .window-resizable-handle {
+        display: none !important;
+    }
+    
+    .window-app {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: white !important;
+        overflow: visible !important;
+    }
+    
+    .window-app .window-content {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: white !important;
+    }
+    
+    /* Hide interactive elements */
+    .heroes-unbound-d10 .pdf-roller-row,
+    .heroes-unbound-d10 .pdf-add-btn,
+    .heroes-unbound-d10 .pdf-item-controls,
+    .heroes-unbound-d10 .pdf-item-drag,
+    .heroes-unbound-d10 .pdf-quick-roll,
+    .heroes-unbound-d10 .pdf-quick-roll-spacer,
+    .heroes-unbound-d10 .pdf-print-btn,
+    .heroes-unbound-d10 .pdf-edit-toggle,
+    .heroes-unbound-d10 .pdf-notes-section {
+        display: none !important;
+    }
+    
+    /* Sheet sizing - allow multi-page */
+    .heroes-unbound-d10.sheet {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        min-width: auto !important;
+        max-width: 8in !important;
+        margin: 0 auto !important;
+        padding: 0.25in !important;
+        box-shadow: none !important;
+        border: none !important;
+        overflow: visible !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-layout {
+        padding: 0 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-main-content {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    
+    /* Make inputs look like static text */
+    .heroes-unbound-d10 input[type="text"],
+    .heroes-unbound-d10 input[type="number"],
+    .heroes-unbound-d10 textarea,
+    .heroes-unbound-d10 select {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        appearance: none !important;
+        padding: 0 !important;
+    }
+    
+    /* Keep attribute value boxes visible but clean */
+    .heroes-unbound-d10 .pdf-attribute-value {
+        background: var(--color-gray-lighter) !important;
+        border: 1px solid var(--color-gray-light) !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-attribute-value.pdf-current {
+        background: var(--color-yellow-light) !important;
+    }
+    
+    /* Keep item ratings visible */
+    .heroes-unbound-d10 .pdf-item-rating {
+        background: var(--color-gray-lighter) !important;
+        border: 1px solid var(--color-gray-light) !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* Ensure backgrounds print */
+    .heroes-unbound-d10 .pdf-header,
+    .heroes-unbound-d10 .pdf-section,
+    .heroes-unbound-d10 .pdf-team-box,
+    .heroes-unbound-d10 .pdf-brand-box,
+    .heroes-unbound-d10 .pdf-name-box,
+    .heroes-unbound-d10 .pdf-relationship-box,
+    .heroes-unbound-d10 .pdf-lm-fields {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* Page break control */
+    .heroes-unbound-d10 .pdf-section {
+        break-inside: avoid;
+    }
+    
+    .heroes-unbound-d10 .pdf-header {
+        break-after: avoid;
+    }
+    
+    /* Checkboxes - make them print clearly */
+    .heroes-unbound-d10 input[type="checkbox"] {
+        -webkit-appearance: checkbox !important;
+        -moz-appearance: checkbox !important;
+        appearance: checkbox !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* Hide select dropdown arrows */
+    .heroes-unbound-d10 select {
+        background-image: none !important;
+    }
+    
+    /* Adjust grid gaps for tighter print layout */
+    .heroes-unbound-d10 .pdf-attributes-row {
+        gap: 8px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-main-content {
+        gap: 8px !important;
+    }
+    
+    /* Ensure flexcol containers don't constrain height */
+    .heroes-unbound-d10.flexcol,
+    .heroes-unbound-d10 .flexcol {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    
+    /* Hide resistance max values (only show current) */
+    .heroes-unbound-d10 input[name*="resistances."][name$=".max"] {
+        display: none !important;
+    }
+    
+    /* ==========================================
+       CONDENSED PRINT LAYOUT
+       ========================================== */
+    
+    /* Smaller base font */
+    .heroes-unbound-d10 {
+        font-size: 10px !important;
+    }
+    
+    /* Condensed header */
+    .heroes-unbound-d10 .pdf-header {
+        padding: 8px !important;
+        gap: 8px !important;
+    }
+    
+    /* Keep portrait original size - removed reduction */
+    
+    .heroes-unbound-d10 .pdf-team-box,
+    .heroes-unbound-d10 .pdf-brand-box {
+        padding: 4px 8px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-team-title,
+    .heroes-unbound-d10 .pdf-brand-title {
+        font-size: 11px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-hero-name {
+        font-size: 18px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-name-box {
+        padding: 6px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-relationship-box {
+        padding: 6px !important;
+    }
+    
+    /* Condensed sections */
+    .heroes-unbound-d10 .pdf-section {
+        padding: 6px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-section-header {
+        margin-bottom: 4px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-section-title {
+        font-size: 11px !important;
+    }
+    
+    /* COMPACT APTITUDES/RESISTANCES - horizontal row */
+    .heroes-unbound-d10 .pdf-aptitudes,
+    .heroes-unbound-d10 .pdf-resistances {
+        display: block !important;
+    }
+    
+    /* Make attribute rows display horizontally */
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-attribute-row,
+    .heroes-unbound-d10 .pdf-resistances .pdf-attribute-row {
+        display: inline-flex !important;
+        flex-direction: column-reverse !important;
+        align-items: center !important;
+        width: 23% !important;
+        padding: 2px !important;
+        border-bottom: none !important;
+    }
+    
+    /* Label below value */
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-attribute-name,
+    .heroes-unbound-d10 .pdf-resistances .pdf-attribute-name {
+        font-size: 8px !important;
+        margin-top: 2px !important;
+    }
+    
+    /* Condensed attribute rows */
+    .heroes-unbound-d10 .pdf-attribute-row {
+        padding: 2px 0 !important;
+        font-size: 10px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-attribute-row label {
+        font-size: 9px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-attribute-value {
+        width: 28px !important;
+        height: 18px !important;
+        font-size: 10px !important;
+    }
+    
+    /* Hide attribute notes in print */
+    .heroes-unbound-d10 .pdf-attribute-notes {
+        display: none !important;
+    }
+    
+    /* Hide distinction checkboxes in print */
+    .heroes-unbound-d10 .pdf-item-checkboxes {
+        display: none !important;
+    }
+    
+    /* NUCLEAR APPROACH: Hide ALL page content, then show ONLY the sheet */
+    body * {
+        visibility: hidden !important;
+    }
+    
+    /* Make the sheet and ALL its descendants visible */
+    .heroes-unbound-d10.sheet,
+    .heroes-unbound-d10.sheet *,
+    .window-app:has(.heroes-unbound-d10),
+    .window-app:has(.heroes-unbound-d10) .window-content {
+        visibility: visible !important;
+    }
+    
+    /* Remove borders/outlines from all structural containers */
+    html,
+    body,
+    body > *,
+    #interface,
+    #board,
+    .vtt.game,
+    .window-app,
+    .window-app > *,
+    .window-app .window-content,
+    form.heroes-unbound-d10,
+    form.sheet {
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+    }
+    
+    /* Kill ALL pseudo-elements on the page */
+    *::before,
+    *::after {
+        display: none !important;
+        border: none !important;
+        visibility: hidden !important;
+    }
+    
+    /* Hide scrollbars completely */
+    ::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
+    
+    /* Restore section borders - BLACK for content sections */
+    .heroes-unbound-d10 .pdf-section,
+    .heroes-unbound-d10 .pdf-name-box,
+    .heroes-unbound-d10 .pdf-relationship-box {
+        border: 2px solid #000 !important;
+    }
+    
+    /* Team and Brand boxes get BLUE borders matching their fill */
+    .heroes-unbound-d10 .pdf-team-box,
+    .heroes-unbound-d10 .pdf-brand-box {
+        border: 2px solid var(--color-blue) !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* Items inside sections stay 1px black */
+    .heroes-unbound-d10 .pdf-item {
+        border: 1px solid #000 !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-attribute-value,
+    .heroes-unbound-d10 .pdf-item-rating {
+        border: 1px solid #000 !important;
+    }
+    
+    /* Kill resize handles - belt and suspenders */
+    .window-resizable-handle,
+    .resize-handle,
+    .ui-resizable-handle,
+    .ui-resizable-se,
+    .ui-resizable-s,
+    .ui-resizable-e,
+    .ui-resizable-n,
+    .ui-resizable-w {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
+    
+    /* White backgrounds on structural elements */
+    html,
+    body,
+    .vtt.game,
+    #interface,
+    .window-app,
+    .window-app .window-content {
+        background: white !important;
+        background-color: white !important;
+    }
+    
+    /* Remove any extra padding/margin on header that causes indentation */
+    .heroes-unbound-d10 .pdf-header {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+    
+    /* Add padding to push content away from any edge artifacts */
+    .heroes-unbound-d10.sheet {
+        margin: 0 !important;
+        padding: 10px !important;
+        background: white !important;
+    }
+    
+    /* Condensed items */
+    .heroes-unbound-d10 .pdf-item {
+        padding: 4px 6px !important;
+        margin-bottom: 3px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-item-name {
+        font-size: 10px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-item-rating {
+        width: 28px !important;
+        height: 18px !important;
+        font-size: 10px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-item-desc {
+        font-size: 9px !important;
+        padding: 3px 0 0 8px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-item-checkboxes {
+        gap: 2px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-item-checkboxes input[type="checkbox"] {
+        width: 12px !important;
+        height: 12px !important;
+    }
+    
+    /* Condensed anchoring statements */
+    .heroes-unbound-d10 .pdf-statement-row {
+        padding: 3px 0 !important;
+        font-size: 10px !important;
+    }
+    
+    /* Condensed lifting/movement - single row */
+    .heroes-unbound-d10 .pdf-lm-fields {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 12px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-lm-field {
+        flex: 1 !important;
+        padding: 2px 0 !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-lm-row {
+        padding: 2px 0 !important;
+        font-size: 10px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-lm-label {
+        font-size: 9px !important;
+    }
+    
+    .heroes-unbound-d10 .pdf-lm-value {
+        font-size: 9px !important;
+    }
+    
+    /* Tighter column layout */
+    .heroes-unbound-d10 .pdf-column {
+        gap: 8px !important;
+    }
+    
+    /* Hide Foundry and Forge UI elements when printing */
+    #fps,
+    #ui-left,
+    #ui-right,
+    #ui-top,
+    #ui-bottom,
+    #sidebar,
+    #sidebar-tabs,
+    .sidebar-tab,
+    #navigation,
+    #controls,
+    #players,
+    #hotbar,
+    #pause,
+    .forge-status,
+    [class*="forge-"],
+    [id*="forge-"],
+    .app:not(.sheet),
+    .directory,
+    .actors-sidebar,
+    #actors,
+    .sidebar {
+        display: none !important;
+        visibility: hidden !important;
+        width: 0 !important;
+        height: 0 !important;
+        position: absolute !important;
+        left: -9999px !important;
+    }
+}

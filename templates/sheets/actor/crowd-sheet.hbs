@@ -1,0 +1,160 @@
+<form class="{{cssClass}} pdf-layout pdf-crowd-sheet flexcol" autocomplete="off">
+    {{!-- Header Section --}}
+    <div class="pdf-header">
+        <div class="pdf-header-left">
+            <div class="pdf-team-box">
+                <input class="pdf-team-title" type="text" name="system.title" 
+                       value="{{system.title}}" placeholder="TEAM / COMIC TITLE">
+            </div>
+            <div class="pdf-name-box pdf-compact">
+                <input class="pdf-hero-name" type="text" name="name" value="{{actor.name}}" placeholder="CHARACTER NAME">
+                <div class="pdf-crowd-type-row">
+                    <select name="system.actorType" class="pdf-crowd-type-select">
+                        <option value="supporting-cast" {{#if (eq system.actorType 'supporting-cast')}}selected{{/if}}>Supporting Cast</option>
+                        <option value="crowd" {{#if (eq system.actorType 'crowd')}}selected{{/if}}>Crowd</option>
+                    </select>
+                    {{#if (eq system.actorType 'crowd')}}
+                    <span class="pdf-crowd-size-inline">(</span>
+                    <input type="number" name="system.crowdSize" value="{{system.crowdSize}}" min="2" class="pdf-crowd-size-input">
+                    <span class="pdf-crowd-size-inline">individuals)</span>
+                    {{/if}}
+                </div>
+                <div class="pdf-crowd-rating-row">
+                    <span class="pdf-crowd-rating-label">RATING</span>
+                    <a class="pdf-quick-roll" data-action="quickRoll" data-source="rating" data-key="Rating" data-value="{{system.rating.current}}" title="Quick Roll Rating">
+                        <i class="fas fa-dice-d20"></i>
+                    </a>
+                    <input type="text" class="pdf-crowd-rating-value" name="system.rating.current" value="{{system.rating.current}}" placeholder="3D" title="Current">
+                    <span class="pdf-crowd-rating-separator">/</span>
+                    <input type="text" class="pdf-crowd-rating-max" name="system.rating.max" value="{{system.rating.max}}" placeholder="3D" title="Max">
+                </div>
+            </div>
+        </div>
+        
+        <div class="pdf-header-center">
+            <img class="pdf-portrait" src="{{actor.img}}" data-action="editImage" alt="{{actor.name}}">
+        </div>
+        
+        <div class="pdf-header-right">
+            <div class="pdf-brand-box">
+                <div class="pdf-brand-title">HEROES UNBOUND!</div>
+                <a class="pdf-edit-toggle" data-action="toggleEditMode" title="Toggle Edit Mode">
+                    <i class="fas fa-lock"></i>
+                </a>
+            </div>
+            <div class="pdf-relationship-box">
+                <span class="pdf-relationship-label">CONNECTED TO:</span>
+                <textarea class="pdf-relationship-value" name="system.relationship" placeholder="">{{system.relationship}}</textarea>
+            </div>
+        </div>
+    </div>
+
+    {{!-- Roller Buttons --}}
+    <div class="pdf-roller-row">
+        <button type="button" class="pdf-roller-button" data-action="rollAttack">Attack</button>
+        <button type="button" class="pdf-roller-button" data-action="rollDefense">Defense</button>
+        <button type="button" class="pdf-roller-button" data-action="rollAction">Action</button>
+    </div>
+
+    {{!-- Main Content: Two Columns --}}
+    <div class="pdf-main-content pdf-two-column">
+        {{!-- Left Column: Qualities --}}
+        <div class="pdf-column">
+            <div class="pdf-section pdf-qualities">
+                <div class="pdf-section-header">
+                    <div class="pdf-section-title">Qualities</div>
+                    <a class="pdf-add-btn" data-action="createItem" data-type="qual" title="Add Quality">
+                        <i class="fas fa-plus"></i>
+                    </a>
+                </div>
+                <div class="pdf-list">
+                    {{#each items.qual}}
+                    <div class="pdf-item" data-item-id="{{this._id}}">
+                        <div class="pdf-item-main">
+                            <div class="pdf-item-drag drag-handle" title="Drag to reorder">
+                                <i class="fas fa-grip-vertical"></i>
+                            </div>
+                            <a class="pdf-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                            {{#if this.system.hasUses}}
+                            <div class="pdf-item-checkboxes">
+                                {{#each this.system.uses}}
+                                <input type="checkbox" class="use-checkbox" 
+                                       data-item-id="{{../this._id}}" 
+                                       data-index="{{@index}}"
+                                       {{#if this}}checked{{/if}}>
+                                {{/each}}
+                            </div>
+                            {{/if}}
+                            <div class="pdf-item-controls">
+                                <a class="pdf-item-control" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>
+                                <a class="pdf-item-control" data-action="deleteItem" title="Delete"><i class="fas fa-trash"></i></a>
+                            </div>
+                        </div>
+                        {{#if this.system.parsedDescription}}
+                        <div class="pdf-item-desc">{{{this.system.parsedDescription}}}</div>
+                        {{/if}}
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+
+        {{!-- Right Column: Rated Qualities --}}
+        <div class="pdf-column">
+            <div class="pdf-section pdf-rated-qualities">
+                <div class="pdf-section-header">
+                    <div class="pdf-section-title">Rated Qualities</div>
+                    <a class="pdf-add-btn" data-action="createItem" data-type="ratedqual" title="Add Rated Quality">
+                        <i class="fas fa-plus"></i>
+                    </a>
+                </div>
+                <div class="pdf-list">
+                    {{#each items.ratedqual}}
+                    <div class="pdf-item" data-item-id="{{this._id}}">
+                        <div class="pdf-item-main">
+                            <div class="pdf-item-drag drag-handle" title="Drag to reorder">
+                                <i class="fas fa-grip-vertical"></i>
+                            </div>
+                            <a class="pdf-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                            {{#if this.system.hasUses}}
+                            <div class="pdf-item-checkboxes">
+                                {{#each this.system.uses}}
+                                <input type="checkbox" class="use-checkbox" 
+                                       data-item-id="{{../this._id}}" 
+                                       data-index="{{@index}}"
+                                       {{#if this}}checked{{/if}}>
+                                {{/each}}
+                            </div>
+                            {{/if}}
+                            {{#unless this.system.hasUses}}
+                            <a class="pdf-quick-roll" data-action="quickRoll" data-source="ratedqual" data-key="{{this.name}}" data-value="{{this.system.rating}}" title="Quick Roll {{this.name}}">
+                                <i class="fas fa-dice-d20"></i>
+                            </a>
+                            {{/unless}}
+                            <span class="pdf-item-rating">{{this.system.rating}}</span>
+                            <div class="pdf-item-controls">
+                                <a class="pdf-item-control" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>
+                                <a class="pdf-item-control" data-action="deleteItem" title="Delete"><i class="fas fa-trash"></i></a>
+                            </div>
+                        </div>
+                        {{#if this.system.parsedDescription}}
+                        <div class="pdf-item-desc">{{{this.system.parsedDescription}}}</div>
+                        {{/if}}
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{!-- Notes Section --}}
+    <details class="pdf-notes-section">
+        <summary class="pdf-section-title">Notes</summary>
+        <textarea name="system.notes" rows="6" placeholder="Additional notes...">{{system.notes}}</textarea>
+    </details>
+
+    {{!-- Print Button --}}
+    <a class="pdf-print-btn" data-action="printSheet" title="Export to PDF">
+        <i class="fas fa-print"></i> Export to PDF
+    </a>
+</form>

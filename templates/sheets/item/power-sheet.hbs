@@ -1,0 +1,24 @@
+<form class="{{cssClass}}" autocomplete="off">
+    <header class="sheet-header">
+        <h1>
+            <input name="name" type="text" value="{{item.name}}" placeholder="**Power Name** (Power Type)"/>
+        </h1>
+    </header>
+
+    <section class="sheet-body">
+        <div class="form-group">
+            <label>Rating:</label>
+            <input type="text" name="system.rating" value="{{system.rating}}" placeholder="The dice value used in play"/>
+        </div>
+
+        <div class="form-group">
+            <label>Allocation:</label>
+            <input type="text" name="system.allocation" value="{{system.allocation}}" placeholder="The creation cost (includes advantages/limitations)"/>
+        </div>
+
+        <div class="form-group">
+            <label>Description:</label>
+            <textarea name="system.description" rows="10" placeholder="Formatting: *italic* | **bold** | ***bold-italic*** | &amp;nbsp; for spaces | Enter for new lines">{{system.description}}</textarea>
+        </div>
+    </section>
+</form>

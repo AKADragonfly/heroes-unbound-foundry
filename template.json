@@ -1,0 +1,252 @@
+{
+  "Actor": {
+    "types": ["hero", "crowd", "baseops", "vehicle"],
+    "hero": {
+      "realName": "",
+      "isVillain": false,
+      "occupation": "",
+      "lifting": "",
+      "movement": "",
+      "creationPool": {
+        "total": 0,
+        "aptitudes": 0,
+        "resistances": 0,
+        "specializations": 0,
+        "powers": 0
+      },
+      "situations": {
+        "total": 0
+      },
+      "experience": {
+        "value": 0
+      },
+      "advancement": {
+        "value": 0
+      },
+      "actionDice": {
+        "value": 0
+      },
+      "title": "",
+      "statements": {
+        "first": "",
+        "second": ""
+      },
+      "notes": "",
+      "aptitudes": {
+        "might": {
+          "max": "2D",
+          "current": "2D",
+          "allocation": 0,
+          "notes": ""
+        },
+        "dexterity": {
+          "max": "2D",
+          "current": "2D",
+          "allocation": 0,
+          "notes": ""
+        },
+        "intellect": {
+          "max": "2D",
+          "current": "2D",
+          "allocation": 0,
+          "notes": ""
+        },
+        "presence": {
+          "max": "2D",
+          "current": "2D",
+          "allocation": 0,
+          "notes": ""
+        }
+      },
+      "resistances": {
+        "fortitude": {
+          "max": "2D",
+          "current": "2D",
+          "allocation": 0,
+          "notes": ""
+        },
+        "reaction": {
+          "max": "2D",
+          "current": "2D",
+          "allocation": 0,
+          "notes": ""
+        },
+        "mind": {
+          "max": "2D",
+          "current": "2D",
+          "allocation": 0,
+          "notes": ""
+        },
+        "composure": {
+          "max": "2D",
+          "current": "2D",
+          "allocation": 0,
+          "notes": ""
+        }
+      }
+    },
+    "crowd": {
+      "title": "",
+      "relationship": "",
+      "rating": {
+        "current": "3D",
+        "max": "3D"
+      },
+      "actorType": "supporting-cast",
+      "crowdSize": 1,
+      "notes": "",
+      "qualities": [],
+      "ratedQualities": []
+    },
+    "baseops": {
+      "title": "",
+      "owner": "",
+      "creationPool": {
+        "total": 0,
+        "defenses": 0,
+        "aptitudes": 0,
+        "specializations": 0,
+        "powers": 0
+      },
+      "size": {
+        "scale": "human-scale",
+        "dice": "0D"
+      },
+      "defenses": {
+        "materialStrength": {
+          "value": "1D"
+        },
+        "security": {
+          "value": "1D"
+        }
+      },
+      "hasAI": false,
+      "aptitudes": {
+        "intellect": {
+          "value": "0D",
+          "notes": ""
+        },
+        "presence": {
+          "value": "0D",
+          "notes": ""
+        }
+      },
+      "notes": "",
+      "resistances": {
+        "mind": {
+          "max": "0D",
+          "current": "0D",
+          "notes": ""
+        },
+        "composure": {
+          "max": "0D",
+          "current": "0D",
+          "notes": ""
+        }
+      }
+    },
+    "vehicle": {
+      "title": "",
+      "owner": "",
+      "lifting": "",
+      "movement": "",
+      "notes": "",
+      "creationPool": {
+        "total": 0,
+        "size": 0,
+        "defenses": 0,
+        "aptitudes": 0,
+        "resistances": 0,
+        "specializations": 0,
+        "powers": 0
+      },
+      "size": {
+        "scale": "human-scale",
+        "dice": "0D"
+      },
+      "defenses": {
+        "physicalDefense": {
+          "value": "1D"
+        },
+        "security": {
+          "value": "1D"
+        }
+      },
+      "hasAdvancedAptitudes": false,
+      "aptitudes": {
+        "might": {
+          "value": "1D",
+          "notes": ""
+        },
+        "dexterity": {
+          "value": "1D",
+          "notes": ""
+        },
+        "intellect": {
+          "value": "0D",
+          "notes": ""
+        },
+        "presence": {
+          "value": "0D",
+          "notes": ""
+        }
+      },
+      "hasMentalResistances": false,
+      "resistances": {
+        "fortitude": {
+          "max": "1D",
+          "current": "1D",
+          "notes": ""
+        },
+        "reaction": {
+          "max": "1D",
+          "current": "1D",
+          "notes": ""
+        },
+        "mind": {
+          "max": "0D",
+          "current": "0D",
+          "notes": ""
+        },
+        "composure": {
+          "max": "0D",
+          "current": "0D",
+          "notes": ""
+        }
+      }
+    }
+  },
+  "Item": {
+    "types": ["situation", "specialization", "power", "qual", "ratedqual"],
+    "situation": {
+      "value": "",
+      "description": ""
+    },
+    "specialization": {
+      "rating": "",
+      "description": "",
+      "uses": []
+    },
+    "power": {
+      "rating": "",
+      "allocation": "",
+      "description": "",
+      "hasUses": false,
+      "usageCount": 0,
+      "uses": []
+    },
+    "qual": {
+      "rating": "",
+      "description": "",
+      "hasUses": false,
+      "uses": []
+    },
+    "ratedqual": {
+      "rating": "",
+      "description": "",
+      "hasUses": false,
+      "usageCount": 0,
+      "uses": []
+    }
+  }
+}

@@ -1,0 +1,35 @@
+<div class="tab aptitudes-tab {{tab.cssClass}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
+    <div class="attributes-section">
+        <div class="attributes-header">
+            <div class="header-title">APTITUDES</div>
+            <div class="header-columns">
+                <div class="col-label">Rating</div>
+            </div>
+        </div>
+        
+        <div class="attributes-list">
+            {{#each system.aptitudes as |apt key|}}
+            <div class="attribute-row">
+                <div class="attribute-name">{{capitalize key}}</div>
+                <div class="attribute-values aptitude-single-value">
+                    <input type="text" class="attribute-rating" 
+                           name="system.aptitudes.{{key}}.max" 
+                           value="{{apt.max}}" 
+                           data-dtype="String">
+                </div>
+                <div class="attribute-notes">
+                    <input type="text" 
+                           name="system.aptitudes.{{key}}.notes" 
+                           value="{{apt.notes}}" 
+                           placeholder="Notes">
+                </div>
+            </div>
+            {{/each}}
+        </div>
+        
+        <div class="attributes-footer">
+            <div class="total-label">Total Aptitudes:</div>
+            <div class="total-value">{{system.creationPool.aptitudes}}D</div>
+        </div>
+    </div>
+</div>

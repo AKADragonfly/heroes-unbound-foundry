@@ -1,0 +1,28 @@
+<form class="{{cssClass}}" autocomplete="off">
+    <header class="sheet-header">
+        <h1>
+            <input name="name" type="text" value="{{item.name}}" placeholder="Rated Quality Name"/>
+        </h1>
+    </header>
+
+    <section class="sheet-body">
+        <div class="form-group">
+            <label>Rating:</label>
+            <input type="text" name="system.rating" value="{{system.rating}}" placeholder="The dice value used in play"/>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label>Show usage tracker <input type="checkbox" name="system.hasUses" {{#if system.hasUses}}checked{{/if}}></label>
+        </div>
+
+        <div class="form-group">
+            <label>Number of uses:</label>
+            <input type="number" name="system.usageCount" value="{{system.usageCount}}" placeholder="How many checkboxes to show" min="0" max="20"/>
+        </div>
+
+        <div class="form-group">
+            <label>Description:</label>
+            <textarea name="system.description" rows="10" placeholder="Formatting: *italic* | **bold** | ***bold-italic*** | &amp;nbsp; for spaces | Enter for new lines">{{system.description}}</textarea>
+        </div>
+    </section>
+</form>

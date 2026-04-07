@@ -1,0 +1,40 @@
+<div class="tab resistances-tab {{tab.cssClass}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
+    <div class="attributes-section">
+        <div class="attributes-header">
+            <div class="header-title">RESISTANCES</div>
+            <div class="header-columns">
+                <div class="col-label">Current</div>
+                <div class="col-label">Max</div>
+            </div>
+        </div>
+        
+        <div class="attributes-list">
+            {{#each system.resistances as |res key|}}
+            <div class="attribute-row">
+                <div class="attribute-name">{{capitalize key}}</div>
+                <div class="attribute-values">
+                    <input type="text" class="attribute-current" 
+                           name="system.resistances.{{key}}.current" 
+                           value="{{res.current}}" 
+                           data-dtype="String">
+                    <input type="text" class="attribute-max" 
+                           name="system.resistances.{{key}}.max" 
+                           value="{{res.max}}" 
+                           data-dtype="String">
+                </div>
+                <div class="attribute-notes">
+                    <input type="text" 
+                           name="system.resistances.{{key}}.notes" 
+                           value="{{res.notes}}" 
+                           placeholder="Notes">
+                </div>
+            </div>
+            {{/each}}
+        </div>
+        
+        <div class="attributes-footer">
+            <div class="total-label">Total Resistances:</div>
+            <div class="total-value">{{system.creationPool.resistances}}D</div>
+        </div>
+    </div>
+</div>

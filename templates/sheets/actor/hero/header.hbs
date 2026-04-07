@@ -1,0 +1,54 @@
+<div class="header">
+    <div class="header-left">
+        <div class="header-row">
+            <input class="hero-name bangers" type="text" name="name" value="{{actor.name}}" placeholder="HERO NAME">
+            <input class="real-name" type="text" name="system.realName" value="{{system.realName}}" placeholder="Real Name">
+        </div>
+        
+        <div class="tracking-fields">
+            <div class="tracking-row">
+                <div class="tracking-box">
+                    <label>Creation Pool:</label>
+                    <input type="text" value="{{system.creationPool.total}}D" disabled>
+                </div>
+                <div class="tracking-box">
+                    <label>Situations:</label>
+                    <input type="text" value="{{system.situations.total}}D" disabled>
+                </div>
+                <div class="tracking-box">
+                    <label>Advancement:</label>
+                    <input type="text" value="{{system.advancement.value}}D" disabled>
+                </div>
+            </div>
+            <div class="budget-and-xp-row">
+                <div class="budget-status {{budgetStatus.type}}">
+                    {{budgetStatus.message}}
+                </div>
+                <div class="experience-box">
+                    <label>Experience:</label>
+                    <input type="number" name="system.experience.value" value="{{system.experience.value}}" min="0">
+                </div>
+            </div>
+        </div>
+        
+        <div class="header-row roller-buttons">
+            <button type="button" class="roller-button" data-action="rollAttack">
+                Attack Roll
+            </button>
+            <button type="button" class="roller-button" data-action="rollDefense">
+                Defense Roll
+            </button>
+            <button type="button" class="roller-button" data-action="rollAction">
+                Action Roll
+            </button>
+            <div class="action-dice-box">
+                <label>Action Dice:</label>
+                <input type="text" name="system.actionDice.value" value="{{system.actionDice.value}}">
+            </div>
+        </div>
+    </div>
+    
+    <div class="header-right">
+        <img class="profile-img" src="{{actor.img}}" data-action="editImage" alt="{{actor.name}}">
+    </div>
+</div>

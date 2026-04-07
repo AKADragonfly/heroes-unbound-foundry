@@ -1,0 +1,19 @@
+<form class="{{cssClass}}" autocomplete="off">
+    <header class="sheet-header">
+        <h1>
+            <input name="name" type="text" value="{{item.name}}" placeholder="**Situation Name** (Situation Type)"/>
+        </h1>
+    </header>
+
+    <section class="sheet-body">
+        <div class="form-group">
+            <label>Value:</label>
+            <input type="text" name="system.value" value="{{system.value}}" placeholder="0D"/>
+        </div>
+
+        <div class="form-group">
+            <label>Description:</label>
+            <textarea name="system.description" rows="10" placeholder="Formatting: *italic* | **bold** | ***bold-italic*** | &amp;nbsp; for spaces | Enter for new lines">{{system.description}}</textarea>
+        </div>
+    </section>
+</form>

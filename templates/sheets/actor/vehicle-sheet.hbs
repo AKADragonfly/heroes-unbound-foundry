@@ -1,0 +1,320 @@
+<form class="{{cssClass}} pdf-layout pdf-vehicle-sheet flexcol" autocomplete="off">
+    {{!-- Header Section --}}
+    <div class="pdf-header">
+        <div class="pdf-header-left">
+            <div class="pdf-team-box">
+                <input class="pdf-team-title" type="text" name="system.title" 
+                       value="{{system.title}}" placeholder="TEAM / COMIC TITLE">
+            </div>
+            <div class="pdf-name-box">
+                <input class="pdf-hero-name" type="text" name="name" value="{{actor.name}}" placeholder="VEHICLE NAME">
+                <div class="pdf-field-row">
+                    <span class="pdf-field-label">OWNER:</span>
+                    <input class="pdf-field-value" type="text" name="system.owner" value="{{system.owner}}" placeholder="">
+                </div>
+                <div class="pdf-hero-villain-row">
+                    <label class="pdf-hero-villain-label">
+                        <input type="checkbox" name="system.hasAI" {{#if system.hasAI}}checked{{/if}}>
+                        Sentient
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <div class="pdf-header-center">
+            <img class="pdf-portrait" src="{{actor.img}}" data-action="editImage" alt="{{actor.name}}">
+        </div>
+        
+        <div class="pdf-header-right">
+            <div class="pdf-brand-box">
+                <div class="pdf-brand-title">HEROES UNBOUND!</div>
+                <a class="pdf-edit-toggle" data-action="toggleEditMode" title="Toggle Edit Mode">
+                    <i class="fas fa-lock"></i>
+                </a>
+            </div>
+            <div class="pdf-dice-box">
+                <div class="pdf-dice-row">
+                    <span class="pdf-dice-label">CREATION DICE POOL</span>
+                    <span class="pdf-dice-value">{{system.creationPool.total}}D</span>
+                </div>
+                <div class="pdf-dice-row budget {{budgetStatus.type}}">
+                    <span class="pdf-dice-label">{{budgetStatus.message}}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{!-- Roller Buttons --}}
+    <div class="pdf-roller-row">
+        <button type="button" class="pdf-roller-button" data-action="rollAttack">Attack</button>
+        <button type="button" class="pdf-roller-button" data-action="rollDefense">Defense</button>
+        <button type="button" class="pdf-roller-button" data-action="rollAction">Action</button>
+    </div>
+
+    {{!-- Main Content Area --}}
+    <div class="pdf-main-content-wrapper">
+        {{!-- Attributes Section (Size, Physical Defense, Security) --}}
+        <div class="pdf-section pdf-attributes">
+            <div class="pdf-section-header">
+                <div class="pdf-section-title">Size and Defenses</div>
+            </div>
+            <div class="pdf-attributes-list">
+                <div class="pdf-attribute-row">
+                    <label>Size:</label>
+                    <span class="pdf-quick-roll-spacer"></span>
+                    <input type="text" name="system.size.dice" value="{{system.size.dice}}" placeholder="0D" 
+                           class="pdf-attribute-input {{#if (eq system.size.scale 'human-scale')}}disabled-field{{/if}}" 
+                           {{#if (eq system.size.scale 'human-scale')}}readonly{{/if}}>
+                    <select name="system.size.scale" class="pdf-size-select">
+                        <option value="small" {{#if (eq system.size.scale 'small')}}selected{{/if}}>Small</option>
+                        <option value="human-scale" {{#if (eq system.size.scale 'human-scale')}}selected{{/if}}>Average</option>
+                        <option value="large" {{#if (eq system.size.scale 'large')}}selected{{/if}}>Large</option>
+                    </select>
+                    {{#if system.size.uses}}
+                    <div class="pdf-size-checkboxes">
+                        {{#each system.size.uses}}
+                        <input type="checkbox" class="size-use-checkbox" data-index="{{@index}}" {{#if this}}checked{{/if}}>
+                        {{/each}}
+                    </div>
+                    {{/if}}
+                </div>
+                <div class="pdf-attribute-row">
+                    <label>Physical Defense:</label>
+                    <a class="pdf-quick-roll" data-action="quickRoll" data-source="defense" data-key="Physical Defense" data-value="{{system.defenses.physicalDefense.value}}" title="Quick Roll Physical Defense">
+                        <i class="fas fa-dice-d20"></i>
+                    </a>
+                    <input type="text" name="system.defenses.physicalDefense.value" value="{{system.defenses.physicalDefense.value}}" placeholder="1D" class="pdf-attribute-input">
+                </div>
+                <div class="pdf-attribute-row">
+                    <label>Security:</label>
+                    <a class="pdf-quick-roll" data-action="quickRoll" data-source="defense" data-key="Security" data-value="{{system.defenses.security.value}}" title="Quick Roll Security">
+                        <i class="fas fa-dice-d20"></i>
+                    </a>
+                    <input type="text" name="system.defenses.security.value" value="{{system.defenses.security.value}}" placeholder="1D" class="pdf-attribute-input">
+                </div>
+            </div>
+        </div>
+
+        {{!-- Aptitudes & Resistances Row --}}
+        <div class="pdf-attributes-row">
+            {{!-- Aptitudes --}}
+            <div class="pdf-section pdf-aptitudes">
+                <div class="pdf-section-header">
+                    <div class="pdf-section-title">Aptitudes</div>
+                </div>
+                <div class="pdf-attributes-grid">
+                    <div class="pdf-attribute-row">
+                        <span class="pdf-attribute-label">MIGHT</span>
+                        <a class="pdf-quick-roll" data-action="quickRoll" data-source="aptitude" data-key="Might" data-value="{{system.aptitudes.might.value}}" title="Quick Roll Might">
+                            <i class="fas fa-dice-d20"></i>
+                        </a>
+                        <input type="text" class="pdf-attribute-value" name="system.aptitudes.might.value" value="{{system.aptitudes.might.value}}" placeholder="1D">
+                        <input type="text" class="pdf-attribute-notes" name="system.aptitudes.might.notes" value="{{system.aptitudes.might.notes}}" placeholder="">
+                    </div>
+                    <div class="pdf-attribute-row">
+                        <span class="pdf-attribute-label">DEXTERITY</span>
+                        <a class="pdf-quick-roll" data-action="quickRoll" data-source="aptitude" data-key="Dexterity" data-value="{{system.aptitudes.dexterity.value}}" title="Quick Roll Dexterity">
+                            <i class="fas fa-dice-d20"></i>
+                        </a>
+                        <input type="text" class="pdf-attribute-value" name="system.aptitudes.dexterity.value" value="{{system.aptitudes.dexterity.value}}" placeholder="1D">
+                        <input type="text" class="pdf-attribute-notes" name="system.aptitudes.dexterity.notes" value="{{system.aptitudes.dexterity.notes}}" placeholder="">
+                    </div>
+                    {{#if system.hasAI}}
+                    <div class="pdf-attribute-row">
+                        <span class="pdf-attribute-label">INTELLECT</span>
+                        <a class="pdf-quick-roll" data-action="quickRoll" data-source="aptitude" data-key="Intellect" data-value="{{system.aptitudes.intellect.value}}" title="Quick Roll Intellect">
+                            <i class="fas fa-dice-d20"></i>
+                        </a>
+                        <input type="text" class="pdf-attribute-value" name="system.aptitudes.intellect.value" value="{{system.aptitudes.intellect.value}}" placeholder="0D">
+                        <input type="text" class="pdf-attribute-notes" name="system.aptitudes.intellect.notes" value="{{system.aptitudes.intellect.notes}}" placeholder="">
+                    </div>
+                    <div class="pdf-attribute-row">
+                        <span class="pdf-attribute-label">PRESENCE</span>
+                        <a class="pdf-quick-roll" data-action="quickRoll" data-source="aptitude" data-key="Presence" data-value="{{system.aptitudes.presence.value}}" title="Quick Roll Presence">
+                            <i class="fas fa-dice-d20"></i>
+                        </a>
+                        <input type="text" class="pdf-attribute-value" name="system.aptitudes.presence.value" value="{{system.aptitudes.presence.value}}" placeholder="0D">
+                        <input type="text" class="pdf-attribute-notes" name="system.aptitudes.presence.notes" value="{{system.aptitudes.presence.notes}}" placeholder="">
+                    </div>
+                    {{/if}}
+                </div>
+            </div>
+
+            {{!-- Resistances --}}
+            <div class="pdf-section pdf-resistances">
+                <div class="pdf-section-header">
+                    <div class="pdf-section-title">Resistances</div>
+                </div>
+                <div class="pdf-attributes-grid">
+                    <div class="pdf-attribute-row">
+                        <span class="pdf-attribute-label">FORTITUDE</span>
+                        <a class="pdf-quick-roll" data-action="quickRoll" data-source="resistance" data-key="Fortitude" data-value="{{system.resistances.fortitude.current}}" title="Quick Roll Fortitude">
+                            <i class="fas fa-dice-d20"></i>
+                        </a>
+                        <div class="pdf-resistance-values">
+                            <input type="text" class="pdf-attribute-value pdf-current" name="system.resistances.fortitude.current" value="{{system.resistances.fortitude.current}}" placeholder="1D" title="Current">
+                            <input type="text" class="pdf-attribute-value" name="system.resistances.fortitude.max" value="{{system.resistances.fortitude.max}}" placeholder="1D" title="Max">
+                        </div>
+                        <input type="text" class="pdf-attribute-notes" name="system.resistances.fortitude.notes" value="{{system.resistances.fortitude.notes}}" placeholder="">
+                    </div>
+                    <div class="pdf-attribute-row">
+                        <span class="pdf-attribute-label">REACTION</span>
+                        <a class="pdf-quick-roll" data-action="quickRoll" data-source="resistance" data-key="Reaction" data-value="{{system.resistances.reaction.current}}" title="Quick Roll Reaction">
+                            <i class="fas fa-dice-d20"></i>
+                        </a>
+                        <div class="pdf-resistance-values">
+                            <input type="text" class="pdf-attribute-value pdf-current" name="system.resistances.reaction.current" value="{{system.resistances.reaction.current}}" placeholder="1D" title="Current">
+                            <input type="text" class="pdf-attribute-value" name="system.resistances.reaction.max" value="{{system.resistances.reaction.max}}" placeholder="1D" title="Max">
+                        </div>
+                        <input type="text" class="pdf-attribute-notes" name="system.resistances.reaction.notes" value="{{system.resistances.reaction.notes}}" placeholder="">
+                    </div>
+                    {{#if system.hasAI}}
+                    <div class="pdf-attribute-row">
+                        <span class="pdf-attribute-label">MIND</span>
+                        <a class="pdf-quick-roll" data-action="quickRoll" data-source="resistance" data-key="Mind" data-value="{{system.resistances.mind.current}}" title="Quick Roll Mind">
+                            <i class="fas fa-dice-d20"></i>
+                        </a>
+                        <div class="pdf-resistance-values">
+                            <input type="text" class="pdf-attribute-value pdf-current" name="system.resistances.mind.current" value="{{system.resistances.mind.current}}" placeholder="0D" title="Current">
+                            <input type="text" class="pdf-attribute-value" name="system.resistances.mind.max" value="{{system.resistances.mind.max}}" placeholder="0D" title="Max">
+                        </div>
+                        <input type="text" class="pdf-attribute-notes" name="system.resistances.mind.notes" value="{{system.resistances.mind.notes}}" placeholder="">
+                    </div>
+                    <div class="pdf-attribute-row">
+                        <span class="pdf-attribute-label">COMPOSURE</span>
+                        <a class="pdf-quick-roll" data-action="quickRoll" data-source="resistance" data-key="Composure" data-value="{{system.resistances.composure.current}}" title="Quick Roll Composure">
+                            <i class="fas fa-dice-d20"></i>
+                        </a>
+                        <div class="pdf-resistance-values">
+                            <input type="text" class="pdf-attribute-value pdf-current" name="system.resistances.composure.current" value="{{system.resistances.composure.current}}" placeholder="0D" title="Current">
+                            <input type="text" class="pdf-attribute-value" name="system.resistances.composure.max" value="{{system.resistances.composure.max}}" placeholder="0D" title="Max">
+                        </div>
+                        <input type="text" class="pdf-attribute-notes" name="system.resistances.composure.notes" value="{{system.resistances.composure.notes}}" placeholder="">
+                    </div>
+                    {{/if}}
+                </div>
+            </div>
+        </div>
+
+        {{!-- Distinctions & Powers Row --}}
+        <div class="pdf-main-content pdf-two-column">
+            {{!-- Left Column: Distinctions --}}
+            <div class="pdf-column">
+                <div class="pdf-section pdf-distinctions">
+                    <div class="pdf-section-header">
+                        <div class="pdf-section-title">Distinctions</div>
+                        <a class="pdf-add-btn" data-action="createItem" data-type="specialization" title="Add Distinction">
+                            <i class="fas fa-plus"></i>
+                        </a>
+                    </div>
+                    <div class="pdf-list">
+                        {{#each items.specialization}}
+                        <div class="pdf-item" data-item-id="{{this._id}}">
+                            <div class="pdf-item-main">
+                                <div class="pdf-item-drag drag-handle" title="Drag to reorder">
+                                    <i class="fas fa-grip-vertical"></i>
+                                </div>
+                                <a class="pdf-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                                {{#if this.system.uses}}
+                                <div class="pdf-item-checkboxes">
+                                    {{#each this.system.uses}}
+                                    <input type="checkbox" class="use-checkbox" 
+                                           data-item-id="{{../this._id}}" 
+                                           data-index="{{@index}}"
+                                           {{#if this}}checked{{/if}}>
+                                    {{/each}}
+                                </div>
+                                {{/if}}
+                                <span class="pdf-item-rating">{{this.system.rating}}</span>
+                                <div class="pdf-item-controls">
+                                    <a class="pdf-item-control" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>
+                                    <a class="pdf-item-control" data-action="deleteItem" title="Delete"><i class="fas fa-trash"></i></a>
+                                </div>
+                            </div>
+                            {{#if this.system.parsedDescription}}
+                            <div class="pdf-item-desc">{{{this.system.parsedDescription}}}</div>
+                            {{/if}}
+                        </div>
+                        {{/each}}
+                    </div>
+                </div>
+            </div>
+
+            {{!-- Right Column: Lifting/Movement + Powers --}}
+            <div class="pdf-column">
+                {{!-- Lifting and Running --}}
+                <div class="pdf-section pdf-lifting-movement">
+                    <div class="pdf-section-header">
+                        <div class="pdf-section-title">Lifting and Running</div>
+                        <span class="pdf-add-btn" style="visibility: hidden;"><i class="fas fa-plus"></i></span>
+                    </div>
+                    <div class="pdf-lm-fields">
+                        <div class="pdf-lm-field">
+                            <i class="fas fa-weight-hanging pdf-lm-icon"></i>
+                            <span class="pdf-lm-label">LIFT</span>
+                            <a class="pdf-lm-value" data-action="editLifting">{{#if system.lifting}}{{system.lifting}}{{else}}—{{/if}}</a>
+                        </div>
+                        <div class="pdf-lm-field">
+                            <i class="fas fa-running pdf-lm-icon"></i>
+                            <span class="pdf-lm-label">RUN</span>
+                            <a class="pdf-lm-value" data-action="editMovement">{{#if system.movement}}{{system.movement}}{{else}}—{{/if}}</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pdf-section pdf-powers">
+                    <div class="pdf-section-header">
+                        <div class="pdf-section-title">Powers</div>
+                        <a class="pdf-add-btn" data-action="createItem" data-type="power" title="Add Power">
+                            <i class="fas fa-plus"></i>
+                        </a>
+                    </div>
+                    <div class="pdf-list">
+                        {{#each items.power}}
+                        <div class="pdf-item" data-item-id="{{this._id}}">
+                            <div class="pdf-item-main">
+                                <div class="pdf-item-drag drag-handle" title="Drag to reorder">
+                                    <i class="fas fa-grip-vertical"></i>
+                                </div>
+                                <a class="pdf-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                                {{#if this.system.hasUses}}
+                                <div class="pdf-item-checkboxes">
+                                    {{#each this.system.uses}}
+                                    <input type="checkbox" class="use-checkbox" 
+                                           data-item-id="{{../this._id}}" 
+                                           data-index="{{@index}}"
+                                           {{#if this}}checked{{/if}}>
+                                    {{/each}}
+                                </div>
+                                {{/if}}
+                                <a class="pdf-quick-roll" data-action="quickRoll" data-source="power" data-key="{{this.name}}" data-value="{{this.system.rating}}" title="Quick Roll {{this.name}}">
+                                    <i class="fas fa-dice-d20"></i>
+                                </a>
+                                <span class="pdf-item-rating">{{this.system.rating}}</span>
+                                <div class="pdf-item-controls">
+                                    <a class="pdf-item-control" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>
+                                    <a class="pdf-item-control" data-action="deleteItem" title="Delete"><i class="fas fa-trash"></i></a>
+                                </div>
+                            </div>
+                            {{#if this.system.parsedDescription}}
+                            <div class="pdf-item-desc">{{{this.system.parsedDescription}}}</div>
+                            {{/if}}
+                        </div>
+                        {{/each}}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{!-- Notes Section --}}
+        <details class="pdf-notes-section">
+            <summary><span class="pdf-section-title">Notes</span></summary>
+            <textarea class="pdf-notes-content" name="system.notes" placeholder="Enter notes here...">{{system.notes}}</textarea>
+        </details>
+    </div>
+
+    {{!-- Print Button --}}
+    <a class="pdf-print-btn" data-action="printSheet" title="Export to PDF">
+        <i class="fas fa-print"></i> Export to PDF
+    </a>
+</form>

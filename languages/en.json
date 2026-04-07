@@ -1,0 +1,33 @@
+{
+  "TYPES": {
+    "Actor": {
+      "baseops": "Base of Operations",
+      "hero": "Hero",
+      "crowd": "Crowd/Supporting Cast",
+      "vehicle": "Vehicle"
+    }
+  },
+  "HUD10": {
+    "SystemTitle": "Heroes Unbound D10",
+    "Actor": {
+      "Hero": "Hero",
+      "Crowd": "Crowd/Supporting Cast",
+      "Base": "Base of Operations"
+    },
+    "Item": {
+      "Situation": "Situation",
+      "Specialization": "Distinction",
+      "Power": "Power"
+    },
+    "Sheet": {
+      "Tabs": {
+        "Title": "Title",
+        "Situations": "Situations",
+        "Aptitudes": "Aptitudes",
+        "Resistances": "Resistances",
+        "Specializations": "Distinctions",
+        "Powers": "Powers"
+      }
+    }
+  }
+}
