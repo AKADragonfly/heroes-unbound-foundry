@@ -4,6 +4,30 @@
  */
 
 /* ------------------------------------ */
+/* Shared helpers                        */
+/* ------------------------------------ */
+
+/**
+ * Derive CURRENT for each Resistance from MAX minus accumulated Damage and
+ * Fatigue consequences (each consequence = 1D). Floored at 0D. Mutates and
+ * returns the resistances object so it can be used directly in a sheet context.
+ */
+function deriveResistanceCurrent(resistances) {
+  if (!resistances) return resistances;
+  for (const key in resistances) {
+    const res = resistances[key];
+    if (!res || res.max === undefined) continue;
+    const maxMatch = res.max.toString().match(/(\d+)/);
+    const maxDice = maxMatch ? parseInt(maxMatch[1]) : 0;
+    const dmg = Number(res.damage) || 0;
+    const fat = Number(res.fatigue) || 0;
+    const cur = Math.max(0, maxDice - dmg - fat);
+    res.current = `${cur}D`;
+  }
+  return resistances;
+}
+
+/* ------------------------------------ */
 /* Initialize System                     */
 /* ------------------------------------ */
 
@@ -250,6 +274,9 @@ class HeroSheet extends ActorSheet {
 
     context.system = actorData.system;
     context.flags = actorData.flags;
+
+    // Derive CURRENT for each Resistance from MAX - Damage - Fatigue
+    deriveResistanceCurrent(context.system.resistances);
     
     // Parse markdown in notes
     if (context.system.notes) {
@@ -267,7 +294,10 @@ class HeroSheet extends ActorSheet {
       const itemData = item.toObject(false);
       // Parse markdown in descriptions only
       if (itemData.system.description) {
-        itemData.system.parsedDescription = this._parseMarkdown(itemData.system.description);
+        // Sub-entry rolls inherit a source label matching the parent item
+        // type (power, situation, etc.) so the roll dialog reads correctly.
+        const rollSource = itemData.type === 'situation' ? 'situation' : 'power';
+        itemData.system.parsedDescription = this._parseMarkdown(itemData.system.description, rollSource);
       }
       
       if (context.items[itemData.type]) {
@@ -294,6 +324,9 @@ class HeroSheet extends ActorSheet {
 
     // Calculate budget status
     context.budgetStatus = this._calculateBudgetStatus(context);
+
+    // Calculate balance ledger (corner block + bottom bar)
+    context.balanceLedger = this._calculateBalanceLedger(context);
 
     // Prepare tab data
     context.tabs = [
@@ -407,6 +440,83 @@ class HeroSheet extends ActorSheet {
     return status;
   }
 
+  /**
+   * Compute the two-ledger balance model for the corner block and the
+   * full-width balance bar.
+   *
+   * Build ledger  = Aptitudes + Resistances + Distinctions + Powers
+   *                 (each already counted "above base" by _calculateCreationPool)
+   * Situations ledger = Situations + XP/Advancement
+   *
+   * Target (Total Dice) = 20 (hero creation base) + Advancement earned from XP.
+   * Balanced when BOTH ledgers equal Total Dice.
+   */
+  _calculateBalanceLedger(context) {
+    const pool = context.system.creationPool || {};
+    const advancement = parseInt(this._parseDiceString(context.system.advancement.value)) || 0;
+
+    // Hero creation base is a fixed 20D; target climbs with advancement.
+    const creationBase = 20;
+    const totalDice = creationBase + advancement;
+
+    // Build ledger — the four categories are already "above base" sums.
+    const build = {
+      aptitudes: pool.aptitudes || 0,
+      resistances: pool.resistances || 0,
+      distinctions: pool.specializations || 0,
+      powers: pool.powers || 0
+    };
+    build.sum = build.aptitudes + build.resistances + build.distinctions + build.powers;
+
+    // Situations ledger — situation dice + advancement (shown as "XP").
+    const situations = {
+      situations: context.system.situations.total || 0,
+      xp: advancement
+    };
+    situations.sum = situations.situations + situations.xp;
+
+    const buildBalanced = build.sum === totalDice;
+    const situationsBalanced = situations.sum === totalDice;
+
+    return {
+      creationPool: creationBase,
+      advancement: advancement,
+      totalDice: totalDice,
+      build: build,
+      situations: situations,
+      buildBalanced: buildBalanced,
+      situationsBalanced: situationsBalanced,
+      balanced: buildBalanced && situationsBalanced
+    };
+  }
+
+  /**
+   * Build a single-ledger spend breakdown for Base / Vehicle sheets.
+   * These actor types have ONE ledger (pool vs. spend) — no Situations
+   * side, no XP/advancement. Given the already-computed creationPool
+   * sub-totals and a list of category keys, produce an itemized bar
+   * model with a balanced flag (spend === budget).
+   *
+   * @param {object} pool   context.system.creationPool (computed sub-totals + .total budget)
+   * @param {Array}  cats   [{key, label}] categories to itemize, in order
+   */
+  _calculateSpendLedger(pool, cats) {
+    pool = pool || {};
+    const budget = parseInt(pool.total) || 0;
+    const terms = cats.map(c => ({ label: c.label, value: pool[c.key] || 0 }));
+    const spent = terms.reduce((s, t) => s + t.value, 0);
+    return {
+      budget: budget,
+      terms: terms,
+      spent: spent,
+      balanced: spent === budget,
+      difference: budget - spent,
+      unspent: (budget - spent) > 0,
+      overspent: (budget - spent) < 0,
+      overBy: Math.abs(Math.min(0, budget - spent))
+    };
+  }
+
   _calculateAdvancementFromXP(xp) {
     if (!xp || xp < 10) return 0;
     
@@ -467,8 +577,14 @@ class HeroSheet extends ActorSheet {
     return roll.terms[0].results.map(r => r.result).join(', ');
   }
 
-  _parseMarkdown(text) {
+  _parseMarkdown(text, source = 'power') {
     if (!text) return '';
+    // If the text uses the structured form/power convention, render it via
+    // the dedicated parser (which applies inline markdown per-field) and
+    // skip the global inline passes so generated HTML isn't corrupted.
+    if (this._hasFormStructure(text)) {
+      return this._parseFormBlocks(text, source);
+    }
     // Convert ***text*** to <strong><em>text</em></strong> (must be before ** and *)
     text = text.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
     // Convert **text** to <strong>text</strong>
@@ -477,7 +593,108 @@ class HeroSheet extends ActorSheet {
     text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
     // Convert newlines to <br> tags for proper line breaks
     text = text.replace(/\n/g, '<br>');
-    return text;
+    // Wrap plain (non-forms) description text so CSS can give it a right
+    // boundary that clears the d20/chit/controls column.
+    return `<div class="pdf-desc-text">${text}</div>`;
+  }
+
+  _hasFormStructure(text) {
+    return text.split('\n').some(l => /^\s*#\s+/.test(l) || /\s::\s/.test(l));
+  }
+
+  // Apply only the safe inline emphasis markup to a short field of text.
+  _inlineMarkdown(s) {
+    s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    s = s.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
+    s = s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    // single-asterisk emphasis, but NOT a lone "(*)" marker
+    s = s.replace(/\*([^*\s][^*]*?)\*/g, '<em>$1</em>');
+    return s;
+  }
+
+  /**
+   * Render structured power/form syntax used by Multiform (and any power
+   * with grouped sub-powers). The convention, one item per line:
+   *   "# Form Name"            -> a form header (teal accent tick)
+   *   "Power Name :: 3D"       -> a power row, name left + rollable chip right
+   *   "> note text"            -> a small grey sub-note under a power
+   *   "Name ::: 3D"            -> a NON-rollable aligned box (display only)
+   * Any other non-blank line inside the block becomes a loose note line.
+   *
+   * Rollable rows (::) emit a d20 quickRoll icon + chip, matching the
+   * top-level power affordance. Non-rollable rows (:::) emit just an
+   * aligned box. Neither feeds the creation-pool total.
+   *
+   * @param {string} text   the raw description
+   * @param {string} source roll data-source label (default 'power')
+   */
+  _parseFormBlocks(text, source = 'power') {
+    const lines = text.split('\n');
+    let html = '';
+    let inForm = false;
+    let currentForm = '';
+    const closeForm = () => { if (inForm) { html += '</div>'; inForm = false; } };
+
+    // strip inline markup/HTML to a clean label for the roll dialog + data-key
+    const plain = (s) => s.replace(/<[^>]*>/g, '').replace(/\*/g, '')
+                          .replace(/\(\s*\)/g, '')   // drop empty parens left by (*) markers
+                          .replace(/\s{2,}/g, ' ').trim();
+    // does the chip text contain a dice value (e.g. "3D")? only then is it rollable
+    const diceVal = (s) => { const m = plain(s).match(/(\d+)\s*D/i); return m ? `${m[1]}D` : null; };
+
+    html += '<div class="pdf-mf-forms">';
+    for (let raw of lines) {
+      const line = raw.trimEnd();
+      const headMatch = line.match(/^\s*#\s+(.*)$/);
+      // NOTE: check ':::' (non-rollable) BEFORE '::' (rollable) so the
+      // triple-colon isn't mis-parsed as a double-colon row.
+      const fixedMatch = line.match(/^\s*(.*?)\s:::\s(.*)$/);
+      const rowMatch = line.match(/^\s*(.*?)\s::\s(.*)$/);
+      const noteMatch = line.match(/^\s*>\s+(.*)$/);
+
+      if (headMatch) {
+        closeForm();
+        currentForm = plain(headMatch[1]);
+        html += `<div class="pdf-mf-form"><div class="pdf-mf-form-head">${this._inlineMarkdown(headMatch[1])}</div>`;
+        inForm = true;
+      } else if (fixedMatch) {
+        // Non-rollable box: aligned chip, no roll wiring, no d20 icon.
+        const nameHtml = this._inlineMarkdown(fixedMatch[1]);
+        const chipHtml = this._inlineMarkdown(fixedMatch[2]);
+        html += `<div class="pdf-mf-row"><span class="pdf-mf-name">${nameHtml}</span>` +
+                `<span class="pdf-mf-chip pdf-mf-chip-fixed">${chipHtml}</span></div>`;
+      } else if (rowMatch) {
+        const nameHtml = this._inlineMarkdown(rowMatch[1]);
+        const chipHtml = this._inlineMarkdown(rowMatch[2]);
+        const value = diceVal(rowMatch[2]);
+        const rollName = (currentForm ? currentForm + ' — ' : '') + plain(rowMatch[1]);
+        if (value) {
+          // rollable via the d20 icon ONLY — the chip is display-only, a
+          // plain span, exactly like the top-level rating chip. (The d20
+          // carries the full quickRoll data contract.)
+          html += `<div class="pdf-mf-row"><span class="pdf-mf-name">${nameHtml}</span>` +
+                  `<a class="pdf-mf-roll-icon" data-action="quickRoll" data-source="${this._attr(source)}" ` +
+                  `data-key="${this._attr(rollName)}" data-value="${value}" ` +
+                  `title="Quick Roll ${this._attr(rollName)}"><i class="fas fa-dice-d20"></i></a>` +
+                  `<span class="pdf-mf-chip">${chipHtml}</span></div>`;
+        } else {
+          html += `<div class="pdf-mf-row"><span class="pdf-mf-name">${nameHtml}</span>` +
+                  `<span class="pdf-mf-chip">${chipHtml}</span></div>`;
+        }
+      } else if (noteMatch) {
+        html += `<span class="pdf-mf-note">${this._inlineMarkdown(noteMatch[1])}</span>`;
+      } else if (line.trim() !== '') {
+        html += `<span class="pdf-mf-loose">${this._inlineMarkdown(line)}</span>`;
+      }
+    }
+    closeForm();
+    html += '</div>';
+    return html;
+  }
+
+  // Escape a string for safe use inside an HTML attribute value.
+  _attr(s) {
+    return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   _onDiceFieldBlur(event) {
@@ -651,6 +868,11 @@ class HeroSheet extends ActorSheet {
 
   activateListeners(html) {
     super.activateListeners(html);
+    // Normalize dice inputs to "XD" on blur (skip number-type Damage/Fatigue boxes)
+    html.find('input[type="text"][name$=".max"], input[type="text"][name$=".value"], input[type="text"][name="system.rating.max"]').on('blur', function() {
+      const raw = (this.value || '').toString().trim().toUpperCase().replace(/D/g, '');
+      if (/^\d+$/.test(raw)) this.value = raw + 'D';
+    });
 
     // Everything below here is only needed if the sheet is editable
     if (!this.isEditable) return;
@@ -780,12 +1002,17 @@ class HeroSheet extends ActorSheet {
     
     // Temporarily override inline styles for printing
     if (windowApp) {
-      windowApp.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+      windowApp.style.cssText = 'position: static !important; width: 100% !important; max-width: none !important; left: 0 !important; right: 0 !important; top: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; height: auto !important; max-height: none !important; overflow: visible !important;';
     }
     if (windowContent) {
-      windowContent.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+      windowContent.style.cssText = 'position: static !important; width: 100% !important; max-width: none !important; left: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; height: auto !important; max-height: none !important; overflow: visible !important;';
     }
-    sheet.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+    // Center the fixed-width sheet horizontally with auto margins — this is
+    // container-independent (works in normal flow regardless of the parent's
+    // display type), unlike flex centering which depends on the parent. These
+    // are inline styles because the handler applies inline cssText, which
+    // overrides the @media print stylesheet rules.
+    sheet.style.cssText = 'position: static !important; width: 8in !important; max-width: 8in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: scale(0.95) !important; transform-origin: top center !important;';
     
     // Print
     window.print();
@@ -840,10 +1067,11 @@ class HeroSheet extends ActorSheet {
             <div style="font-size: 0.85em; line-height: 1.8;">
               <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
               <ul style="margin: 0; padding-left: 18px;">
-                <li>Called Shot</li>
                 <li>Critical Strike</li>
                 <li>Full Attack (+1D, defense penalties)</li>
                 <li>Grapple</li>
+                <li>Precision Strike</li>
+                <li>Tactical Strike</li>
               </ul>
             </div>
           </div>
@@ -975,8 +1203,9 @@ class HeroSheet extends ActorSheet {
               <ul style="margin: 0; padding-left: 18px;">
                 <li>Push the Limits: Roll 1D, 2D, or 3D (TN 1)</li>
                 <li>Resist Knockback: Roll Relevant Attribute (TN 1)</li>
-                <li>Rally: Roll 3D (TN 1)</li>
+                <li>Rally: Roll 3D (TN 1) — once per encounter, only if harmed</li>
                 <li>Assist Others: Roll Relevant Attribute (TN 3)</li>
+                <li>Healing / Regeneration / Recharge: (TN 2)</li>
               </ul>
             </div>
           </div>
@@ -1231,7 +1460,11 @@ class HeroSheet extends ActorSheet {
       flavor += `<p><strong class="hu-success">✓ DEFENDED — No consequences</strong></p>`;
     } else {
       consequences = (attackCount - result) + 1;
-      flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
+      if (consequences >= 5) {
+        flavor += `<p><strong class="hu-failure">✗ ULTIMATE HIT — all Resistances reduced to 0D; target incapacitated</strong></p>`;
+      } else {
+        flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
+      }
     }
 
     rollForMessage.toMessage({
@@ -1314,6 +1547,22 @@ class CrowdSheet extends ActorSheet {
     context.system = actorData.system;
     context.flags = actorData.flags;
 
+    // Derive crowd rating CURRENT from MAX - Damage (Crowds have no Fatigue)
+    if (context.system.rating && context.system.rating.max !== undefined) {
+      // Ensure damage is always a number so the input shows 0, not blank
+      context.system.rating.damage = Number(context.system.rating.damage) || 0;
+      const rawMax = (context.system.rating.max ?? '').toString().trim();
+      const m = rawMax.match(/(\d+)/);
+      if (!rawMax || !m) {
+        // Max not set yet — leave Current blank rather than asserting 0D
+        context.system.rating.current = '';
+      } else {
+        const maxDice = parseInt(m[1]);
+        const dmg = context.system.rating.damage;
+        context.system.rating.current = `${Math.max(0, maxDice - dmg)}D`;
+      }
+    }
+
     // Group items by type (like HeroSheet)
     context.items = {};
     for (let item of this.actor.items) {
@@ -1335,6 +1584,11 @@ class CrowdSheet extends ActorSheet {
 
   activateListeners(html) {
     super.activateListeners(html);
+    // Normalize dice inputs to "XD" on blur (skip number-type Damage/Fatigue boxes)
+    html.find('input[type="text"][name$=".max"], input[type="text"][name$=".value"], input[type="text"][name="system.rating.max"]').on('blur', function() {
+      const raw = (this.value || '').toString().trim().toUpperCase().replace(/D/g, '');
+      if (/^\d+$/.test(raw)) this.value = raw + 'D';
+    });
 
     if (!this.isEditable) return;
 
@@ -1459,12 +1713,17 @@ class CrowdSheet extends ActorSheet {
     
     // Temporarily override inline styles for printing
     if (windowApp) {
-      windowApp.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+      windowApp.style.cssText = 'position: static !important; width: 100% !important; max-width: none !important; left: 0 !important; right: 0 !important; top: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; height: auto !important; max-height: none !important; overflow: visible !important;';
     }
     if (windowContent) {
-      windowContent.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+      windowContent.style.cssText = 'position: static !important; width: 100% !important; max-width: none !important; left: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; height: auto !important; max-height: none !important; overflow: visible !important;';
     }
-    sheet.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+    // Center the fixed-width sheet horizontally with auto margins — this is
+    // container-independent (works in normal flow regardless of the parent's
+    // display type), unlike flex centering which depends on the parent. These
+    // are inline styles because the handler applies inline cssText, which
+    // overrides the @media print stylesheet rules.
+    sheet.style.cssText = 'position: static !important; width: 8in !important; max-width: 8in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: scale(0.95) !important; transform-origin: top center !important;';
     
     // Print
     window.print();
@@ -1519,10 +1778,11 @@ class CrowdSheet extends ActorSheet {
             <div style="font-size: 0.85em; line-height: 1.8;">
               <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
               <ul style="margin: 0; padding-left: 18px;">
-                <li>Called Shot</li>
                 <li>Critical Strike</li>
                 <li>Full Attack (+1D, defense penalties)</li>
                 <li>Grapple</li>
+                <li>Precision Strike</li>
+                <li>Tactical Strike</li>
               </ul>
             </div>
           </div>
@@ -1654,8 +1914,9 @@ class CrowdSheet extends ActorSheet {
               <ul style="margin: 0; padding-left: 18px;">
                 <li>Push the Limits: Roll 1D, 2D, or 3D (TN 1)</li>
                 <li>Resist Knockback: Roll Relevant Attribute (TN 1)</li>
-                <li>Rally: Roll 3D (TN 1)</li>
+                <li>Rally: Roll 3D (TN 1) — once per encounter, only if harmed</li>
                 <li>Assist Others: Roll Relevant Attribute (TN 3)</li>
+                <li>Healing / Regeneration / Recharge: (TN 2)</li>
               </ul>
             </div>
           </div>
@@ -1783,7 +2044,12 @@ class CrowdSheet extends ActorSheet {
   async _onRollDefense(event, startingPool = null) {
     if (event) event.preventDefault();
     
-    const defaultPool = startingPool || this.actor.system.rating.current;
+    const r = this.actor.system.rating || {};
+    const m = (r.max ?? '0D').toString().match(/(\d+)/);
+    const maxDice = m ? parseInt(m[1]) : 0;
+    const dmg = Number(r.damage) || 0;
+    const derivedCurrent = `${Math.max(0, maxDice - dmg)}D`;
+    const defaultPool = startingPool || derivedCurrent;
     
     const content = `
       <form>
@@ -1910,7 +2176,11 @@ class CrowdSheet extends ActorSheet {
       flavor += `<p><strong class="hu-success">✓ DEFENDED — No consequences</strong></p>`;
     } else {
       consequences = (attackCount - result) + 1;
-      flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
+      if (consequences >= 5) {
+        flavor += `<p><strong class="hu-failure">✗ ULTIMATE HIT — all Resistances reduced to 0D; target incapacitated</strong></p>`;
+      } else {
+        flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
+      }
     }
 
     rollForMessage.toMessage({
@@ -2166,6 +2436,8 @@ class BaseSheet extends ActorSheet {
 
     context.system = actorData.system;
     context.flags = actorData.flags;
+    // Derive CURRENT for each Resistance from MAX - Damage - Fatigue
+    deriveResistanceCurrent(context.system.resistances);
 
     // Initialize size uses array based on dice rating
     const baseSizeRating = this._parseDiceString(context.system.size?.dice || "0D");
@@ -2230,6 +2502,13 @@ class BaseSheet extends ActorSheet {
 
     // Calculate budget status
     context.budgetStatus = this._calculateBudgetStatus(context);
+
+    // Single-ledger spend breakdown for the bottom bar
+    context.spendLedger = this._calculateSpendLedger(context.system.creationPool, [
+      { key: 'defenses', label: 'Size/Defenses' },
+      { key: 'specializations', label: 'Distinctions' },
+      { key: 'powers', label: 'Powers' }
+    ]);
 
     return context;
   }
@@ -2317,6 +2596,23 @@ class BaseSheet extends ActorSheet {
     return status;
   }
 
+  _calculateSpendLedger(pool, cats) {
+    pool = pool || {};
+    const budget = parseInt(pool.total) || 0;
+    const terms = cats.map(c => ({ label: c.label, value: pool[c.key] || 0 }));
+    const spent = terms.reduce((s, t) => s + t.value, 0);
+    return {
+      budget: budget,
+      terms: terms,
+      spent: spent,
+      balanced: spent === budget,
+      difference: budget - spent,
+      unspent: (budget - spent) > 0,
+      overspent: (budget - spent) < 0,
+      overBy: Math.abs(Math.min(0, budget - spent))
+    };
+  }
+
   _parseDiceString(str) {
     if (!str) return 0;
     const match = str.toString().match(/(\d+)[dD]?/);
@@ -2370,11 +2666,18 @@ class BaseSheet extends ActorSheet {
     text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
     // Convert newlines to <br> tags for proper line breaks
     text = text.replace(/\n/g, '<br>');
-    return text;
+    // Wrap plain (non-forms) description text so CSS can give it a right
+    // boundary that clears the d20/chit/controls column.
+    return `<div class="pdf-desc-text">${text}</div>`;
   }
 
   activateListeners(html) {
     super.activateListeners(html);
+    // Normalize dice inputs to "XD" on blur (skip number-type Damage/Fatigue boxes)
+    html.find('input[type="text"][name$=".max"], input[type="text"][name$=".value"], input[type="text"][name="system.rating.max"]').on('blur', function() {
+      const raw = (this.value || '').toString().trim().toUpperCase().replace(/D/g, '');
+      if (/^\d+$/.test(raw)) this.value = raw + 'D';
+    });
 
     if (!this.isEditable) return;
 
@@ -2582,12 +2885,17 @@ class BaseSheet extends ActorSheet {
     
     // Temporarily override inline styles for printing
     if (windowApp) {
-      windowApp.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+      windowApp.style.cssText = 'position: static !important; width: 100% !important; max-width: none !important; left: 0 !important; right: 0 !important; top: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; height: auto !important; max-height: none !important; overflow: visible !important;';
     }
     if (windowContent) {
-      windowContent.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+      windowContent.style.cssText = 'position: static !important; width: 100% !important; max-width: none !important; left: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; height: auto !important; max-height: none !important; overflow: visible !important;';
     }
-    sheet.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+    // Center the fixed-width sheet horizontally with auto margins — this is
+    // container-independent (works in normal flow regardless of the parent's
+    // display type), unlike flex centering which depends on the parent. These
+    // are inline styles because the handler applies inline cssText, which
+    // overrides the @media print stylesheet rules.
+    sheet.style.cssText = 'position: static !important; width: 8in !important; max-width: 8in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: scale(0.95) !important; transform-origin: top center !important;';
     
     // Print
     window.print();
@@ -2642,10 +2950,11 @@ class BaseSheet extends ActorSheet {
             <div style="font-size: 0.85em; line-height: 1.8;">
               <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
               <ul style="margin: 0; padding-left: 18px;">
-                <li>Called Shot</li>
                 <li>Critical Strike</li>
                 <li>Full Attack (+1D, defense penalties)</li>
                 <li>Grapple</li>
+                <li>Precision Strike</li>
+                <li>Tactical Strike</li>
               </ul>
             </div>
           </div>
@@ -2776,8 +3085,9 @@ class BaseSheet extends ActorSheet {
               <ul style="margin: 0; padding-left: 18px;">
                 <li>Push the Limits: Roll 1D, 2D, or 3D (TN 1)</li>
                 <li>Resist Knockback: Roll Relevant Attribute (TN 1)</li>
-                <li>Rally: Roll 3D (TN 1)</li>
+                <li>Rally: Roll 3D (TN 1) — once per encounter, only if harmed</li>
                 <li>Assist Others: Roll Relevant Attribute (TN 3)</li>
+                <li>Healing / Regeneration / Recharge: (TN 2)</li>
               </ul>
             </div>
           </div>
@@ -3032,7 +3342,11 @@ class BaseSheet extends ActorSheet {
       flavor += `<p><strong class="hu-success">✓ DEFENDED — No consequences</strong></p>`;
     } else {
       consequences = (attackCount - result) + 1;
-      flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
+      if (consequences >= 5) {
+        flavor += `<p><strong class="hu-failure">✗ ULTIMATE HIT — all Resistances reduced to 0D; target incapacitated</strong></p>`;
+      } else {
+        flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
+      }
     }
 
     rollForMessage.toMessage({
@@ -3158,6 +3472,8 @@ class BaseSheet extends ActorSheet {
       'system.size.dice',
       'system.defenses.materialStrength.value',
       'system.defenses.security.value',
+      'system.aptitudes.intellect.value',
+      'system.aptitudes.presence.value',
       'system.resistances.mind.max',
       'system.resistances.mind.current',
       'system.resistances.composure.max',
@@ -3215,6 +3531,8 @@ class VehicleSheet extends ActorSheet {
 
     context.system = actorData.system;
     context.flags = actorData.flags;
+    // Derive CURRENT for each Resistance from MAX - Damage - Fatigue
+    deriveResistanceCurrent(context.system.resistances);
 
     // Initialize size uses array based on dice rating
     const sizeRating = this._parseDiceString(context.system.size?.dice || "0D");
@@ -3256,6 +3574,21 @@ class VehicleSheet extends ActorSheet {
 
     // Calculate budget status
     context.budgetStatus = this._calculateBudgetStatus(context);
+
+    // Single-ledger spend breakdown for the bottom bar. Size and Defenses are
+    // shown as a single combined "Size/Defenses" term (they're separate in the
+    // pool math but read as one line item on the build bar).
+    const sizeDefensesPool = {
+      ...context.system.creationPool,
+      sizeDefenses: (context.system.creationPool.size || 0) + (context.system.creationPool.defenses || 0)
+    };
+    context.spendLedger = this._calculateSpendLedger(sizeDefensesPool, [
+      { key: 'sizeDefenses', label: 'Size/Defenses' },
+      { key: 'aptitudes', label: 'Aptitudes' },
+      { key: 'resistances', label: 'Resistances' },
+      { key: 'specializations', label: 'Distinctions' },
+      { key: 'powers', label: 'Powers' }
+    ]);
 
     // Prepare tab data
     context.tabs = [
@@ -3343,6 +3676,23 @@ class VehicleSheet extends ActorSheet {
     return status;
   }
 
+  _calculateSpendLedger(pool, cats) {
+    pool = pool || {};
+    const budget = parseInt(pool.total) || 0;
+    const terms = cats.map(c => ({ label: c.label, value: pool[c.key] || 0 }));
+    const spent = terms.reduce((s, t) => s + t.value, 0);
+    return {
+      budget: budget,
+      terms: terms,
+      spent: spent,
+      balanced: spent === budget,
+      difference: budget - spent,
+      unspent: (budget - spent) > 0,
+      overspent: (budget - spent) < 0,
+      overBy: Math.abs(Math.min(0, budget - spent))
+    };
+  }
+
   _parseDiceString(str) {
     if (!str) return 0;
     const match = str.toString().match(/(\d+)[dD]?/);
@@ -3393,11 +3743,18 @@ class VehicleSheet extends ActorSheet {
     text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
     // Convert newlines to <br> tags for proper line breaks
     text = text.replace(/\n/g, '<br>');
-    return text;
+    // Wrap plain (non-forms) description text so CSS can give it a right
+    // boundary that clears the d20/chit/controls column.
+    return `<div class="pdf-desc-text">${text}</div>`;
   }
 
   activateListeners(html) {
     super.activateListeners(html);
+    // Normalize dice inputs to "XD" on blur (skip number-type Damage/Fatigue boxes)
+    html.find('input[type="text"][name$=".max"], input[type="text"][name$=".value"], input[type="text"][name="system.rating.max"]').on('blur', function() {
+      const raw = (this.value || '').toString().trim().toUpperCase().replace(/D/g, '');
+      if (/^\d+$/.test(raw)) this.value = raw + 'D';
+    });
 
     if (!this.isEditable) return;
 
@@ -3609,12 +3966,17 @@ class VehicleSheet extends ActorSheet {
     
     // Temporarily override inline styles for printing
     if (windowApp) {
-      windowApp.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+      windowApp.style.cssText = 'position: static !important; width: 100% !important; max-width: none !important; left: 0 !important; right: 0 !important; top: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; height: auto !important; max-height: none !important; overflow: visible !important;';
     }
     if (windowContent) {
-      windowContent.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+      windowContent.style.cssText = 'position: static !important; width: 100% !important; max-width: none !important; left: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; height: auto !important; max-height: none !important; overflow: visible !important;';
     }
-    sheet.style.cssText = 'position: static !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+    // Center the fixed-width sheet horizontally with auto margins — this is
+    // container-independent (works in normal flow regardless of the parent's
+    // display type), unlike flex centering which depends on the parent. These
+    // are inline styles because the handler applies inline cssText, which
+    // overrides the @media print stylesheet rules.
+    sheet.style.cssText = 'position: static !important; width: 8in !important; max-width: 8in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: scale(0.95) !important; transform-origin: top center !important;';
     
     // Print
     window.print();
@@ -3669,10 +4031,11 @@ class VehicleSheet extends ActorSheet {
             <div style="font-size: 0.85em; line-height: 1.8;">
               <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
               <ul style="margin: 0; padding-left: 18px;">
-                <li>Called Shot</li>
                 <li>Critical Strike</li>
                 <li>Full Attack (+1D, defense penalties)</li>
                 <li>Grapple</li>
+                <li>Precision Strike</li>
+                <li>Tactical Strike</li>
               </ul>
             </div>
           </div>
@@ -3803,8 +4166,9 @@ class VehicleSheet extends ActorSheet {
               <ul style="margin: 0; padding-left: 18px;">
                 <li>Push the Limits: Roll 1D, 2D, or 3D (TN 1)</li>
                 <li>Resist Knockback: Roll Relevant Attribute (TN 1)</li>
-                <li>Rally: Roll 3D (TN 1)</li>
+                <li>Rally: Roll 3D (TN 1) — once per encounter, only if harmed</li>
                 <li>Assist Others: Roll Relevant Attribute (TN 3)</li>
+                <li>Healing / Regeneration / Recharge: (TN 2)</li>
               </ul>
             </div>
           </div>
@@ -4059,7 +4423,11 @@ class VehicleSheet extends ActorSheet {
       flavor += `<p><strong class="hu-success">✓ DEFENDED — No consequences</strong></p>`;
     } else {
       consequences = (attackCount - result) + 1;
-      flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
+      if (consequences >= 5) {
+        flavor += `<p><strong class="hu-failure">✗ ULTIMATE HIT — all Resistances reduced to 0D; target incapacitated</strong></p>`;
+      } else {
+        flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
+      }
     }
 
     rollForMessage.toMessage({
