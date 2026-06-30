@@ -1,7 +1,7 @@
 {
   "id": "heroes-unbound-d10",
   "title": "Heroes Unbound D10",
-  "version": "9.14.1",
+  "version": "9.16.6",
   "description": "Character sheet system for Heroes Unbound \u2014 a D10-based superhero RPG",
   "authors": [
     {
@@ -31,6 +31,6 @@
   "gridUnits": "m",
   "primaryTokenAttribute": "resistances.fortitude",
   "secondaryTokenAttribute": "resistances.reaction",
-  "manifest": "https://raw.githubusercontent.com/AKADragonfly/heroes-unbound-foundry/main/heroes-unbound-d10/system.json",
+  "manifest": "https://raw.githubusercontent.com/AKADragonfly/heroes-unbound-foundry/main/system.json",
   "download": "https://github.com/AKADragonfly/heroes-unbound-foundry/releases/latest/download/heroes-unbound-d10.zip"
 }
