@@ -3,21 +3,22 @@
     "Actor": {
       "baseops": "Base of Operations",
       "hero": "Hero",
-      "crowd": "Crowd/Supporting Cast",
+      "crowd": "Solo/Group",
       "vehicle": "Vehicle"
     }
   },
   "HUD10": {
-    "SystemTitle": "Heroes Unbound D10",
+    "SystemTitle": "Heroes Unbound!",
     "Actor": {
       "Hero": "Hero",
-      "Crowd": "Crowd/Supporting Cast",
+      "Crowd": "Solo/Group",
       "Base": "Base of Operations"
     },
     "Item": {
       "Situation": "Situation",
       "Specialization": "Distinction",
-      "Power": "Power"
+      "Power": "Power",
+      "Quality": "Quality"
     },
     "Sheet": {
       "Tabs": {

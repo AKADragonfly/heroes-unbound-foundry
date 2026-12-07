@@ -1,0 +1,86 @@
+<form class="hu-custom-theme" autocomplete="off">
+    <p class="notes">
+        Every value below feeds the same chassis the built-in themes use, so the
+        halftone, panels, banners and underlines all follow whatever you set here.
+        Leave a field alone and it keeps the Newsstand value.
+    </p>
+
+    <div class="form-group">
+        <label>Start from a preset</label>
+        <div class="form-fields">
+            <select name="_seed" id="hu-seed">
+                <option value="">&mdash; pick one to copy &mdash;</option>
+                {{#each presets}}
+                <option value="{{this.id}}">{{this.label}}</option>
+                {{/each}}
+            </select>
+            <button type="button" id="hu-seed-apply">
+                <i class="fas fa-copy"></i> Copy
+            </button>
+        </div>
+        <p class="notes">Copies that theme's values into the fields below so you can nudge rather than start blank.</p>
+    </div>
+
+    <hr>
+
+    {{#each groups}}
+    <h3>{{this.label}}</h3>
+    {{#each this.fields}}
+    <div class="form-group">
+        <label>{{this.label}}</label>
+        <div class="form-fields">
+            {{#if this.isRange}}
+            <input type="range" name="{{this.key}}" value="{{this.value}}"
+                   min="{{this.min}}" max="{{this.max}}" step="{{this.step}}"
+                   data-hu-field="{{this.key}}">
+            <span class="hu-range-out" data-for="{{this.key}}">{{this.value}}{{this.unit}}</span>
+            {{else}}
+            <input type="color" name="{{this.key}}" value="{{this.value}}" data-hu-field="{{this.key}}">
+            <input type="text" class="hu-hex" value="{{this.value}}" data-hu-hex="{{this.key}}" spellcheck="false">
+            {{/if}}
+        </div>
+        {{#if this.hint}}<p class="notes">{{this.hint}}</p>{{/if}}
+    </div>
+    {{/each}}
+    {{/each}}
+
+    <hr>
+
+    <h3>Contrast</h3>
+    <p class="notes">
+        Measured as WCAG contrast ratio. 4.5 is the threshold for ordinary text;
+        large display lettering like the banners holds up closer to 3. These are
+        the three pairings most likely to become unreadable.
+    </p>
+    <ul class="hu-contrast">
+        <li data-pair="banner"><span class="hu-c-label">Banner lettering on banner</span> <span class="hu-c-val">&mdash;</span></li>
+        <li data-pair="text"><span class="hu-c-label">Body text on panel</span> <span class="hu-c-val">&mdash;</span></li>
+        <li data-pair="ink"><span class="hu-c-label">Ink on stock</span> <span class="hu-c-val">&mdash;</span></li>
+    </ul>
+
+    <footer class="sheet-footer flexrow">
+        <button type="submit"><i class="fas fa-save"></i> Save</button>
+    </footer>
+</form>
+
+<style>
+.hu-custom-theme h3 {
+    margin: 10px 0 4px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--color-border-light-tertiary, #bbb);
+}
+.hu-custom-theme .form-group { margin-bottom: 4px; }
+.hu-custom-theme .notes { font-size: 11px; margin: 2px 0 6px; opacity: 0.8; }
+.hu-custom-theme input[type="color"] { width: 44px; height: 24px; padding: 0; flex: 0 0 auto; }
+.hu-custom-theme .hu-hex { flex: 0 0 90px; font-family: monospace; font-size: 11px; }
+.hu-custom-theme .hu-range-out { flex: 0 0 52px; font-family: monospace; font-size: 11px; text-align: right; }
+.hu-custom-theme .hu-contrast { list-style: none; margin: 4px 0 0; padding: 0; }
+.hu-custom-theme .hu-contrast li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 3px 6px; margin-bottom: 3px; border-radius: 3px;
+    background: rgba(0,0,0,0.05); font-size: 12px;
+}
+.hu-custom-theme .hu-contrast li.is-poor { background: rgba(180, 83, 9, 0.18); }
+.hu-custom-theme .hu-c-val { font-family: monospace; font-weight: 700; }
+.hu-custom-theme .hu-c-val::after { content: attr(data-note); font-weight: 400; margin-left: 6px; opacity: 0.75; }
+</style>

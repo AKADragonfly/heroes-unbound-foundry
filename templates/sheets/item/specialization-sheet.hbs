@@ -1,7 +1,7 @@
 <form class="{{cssClass}}" autocomplete="off">
     <header class="sheet-header">
         <h1>
-            <input name="name" type="text" value="{{item.name}}" placeholder="**Distinction Name**"/>
+            <input name="name" type="text" value="{{item.name}}" placeholder="Distinction Name"/>
         </h1>
     </header>
 
@@ -13,7 +13,16 @@
 
         <div class="form-group">
             <label>Description:</label>
-            <textarea name="system.description" rows="10" placeholder="Formatting: *italic* | **bold** | ***bold-italic*** | &amp;nbsp; for spaces | Enter for new lines">{{system.description}}</textarea>
+            <textarea name="system.description" rows="10" placeholder="Type the description here. See the formatting guide below.">{{system.description}}</textarea>
+        </div>
+
+        <div class="hu-format-help">
+            <div class="hu-format-help-title">Formatting guide</div>
+            <ul class="hu-format-help-list">
+                <li><code>*italic*</code>, <code>**bold**</code>, <code>***bold italic***</code></li>
+                <li><code>&amp;nbsp;</code> &rarr; a non-breaking space (for manual spacing)</li>
+                <li>Press <strong>Enter</strong> for a new line</li>
+            </ul>
         </div>
     </section>
 </form>

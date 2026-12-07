@@ -6,18 +6,23 @@
     </header>
 
     <section class="sheet-body">
-        <div class="form-group">
-            <label>Rating:</label>
-            <input type="text" name="system.rating" value="{{system.rating}}" placeholder="The dice value used in play"/>
-        </div>
-
         <div class="form-group checkbox-group">
             <label>Show usage tracker <input type="checkbox" name="system.hasUses" {{#if system.hasUses}}checked{{/if}}></label>
+            <p class="notes" style="margin: 4px 0 0 0; font-size: 0.85em;">One checkbox per die of the owner's Max Rating.</p>
         </div>
 
         <div class="form-group">
             <label>Description:</label>
-            <textarea name="system.description" rows="10" placeholder="Formatting: *italic* | **bold** | ***bold-italic*** | &amp;nbsp; for spaces | Enter for new lines">{{system.description}}</textarea>
+            <textarea name="system.description" rows="10" placeholder="Type the description here. See the formatting guide below.">{{system.description}}</textarea>
+        </div>
+
+        <div class="hu-format-help">
+            <div class="hu-format-help-title">Formatting guide</div>
+            <ul class="hu-format-help-list">
+                <li><code>*italic*</code>, <code>**bold**</code>, <code>***bold italic***</code></li>
+                <li><code>&amp;nbsp;</code> &rarr; a non-breaking space (for manual spacing)</li>
+                <li>Press <strong>Enter</strong> for a new line</li>
+            </ul>
         </div>
     </section>
 </form>

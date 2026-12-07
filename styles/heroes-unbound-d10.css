@@ -1,7 +1,23 @@
 /* Heroes Unbound D10 Character Sheet Styles */
 /* Version 9.7.0 - Six Visual Themes */
 
-@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;700&display=swap');
+/* Bundled fonts — no network needed. Previously a Google Fonts @import, which
+   silently fell back to a generic family for anyone playing offline.
+   All three are SIL Open Font License 1.1; see fonts/LICENSE-*.txt. */
+@font-face { font-family: 'Bangers'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/bangers-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('../fonts/inter-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('../fonts/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../fonts/inter-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Oswald'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('../fonts/oswald-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Oswald'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../fonts/oswald-latin-700-normal.woff2') format('woff2'); }
 
 /* ============================================
    CSS Variables
@@ -120,11 +136,22 @@
 
 .heroes-unbound-d10 .pdf-hero-name {
     font-family: var(--font-display);
-    font-size: 28px;
+    font-size: 34px;
     color: var(--color-red);
     border: none;
     background: transparent;
-    padding: 0;
+    /* No horizontal padding. The "clipped" A was Bangers' own letterform — its
+       left leg ends in a flat brush cut — not a box clip. Measured overhang is
+       21 font units, 0.71px at 34px, against 12px of card padding, so there was
+       never anything to clear.
+       Vertical padding is measured, not guessed: caps reach 26.0px above the
+       baseline and descenders 1.6px below at 34px, so this leaves a little
+       clearance for names with a y or g and nothing more. line-height 1.0 drops
+       the half-leading that was padding the card out. em-based so the
+       Solo/Group sheet's 24px variant scales with it. */
+    padding: 0.04em 0 0.08em 0;
+    line-height: 1.0;
+    height: auto;
     letter-spacing: 1px;
 }
 
@@ -159,7 +186,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-top: 4px;
 }
 
 .heroes-unbound-d10 .pdf-hero-villain-label {
@@ -228,7 +254,7 @@
     border: 4px solid var(--color-blue);
     object-fit: cover;
     cursor: pointer;
-    background: var(--color-gray-lighter);
+    background: transparent;
 }
 
 .heroes-unbound-d10 .pdf-portrait:hover {
@@ -334,19 +360,236 @@
     margin-top: 4px;
 }
 
+/* Colorblind-safe budget states: BLUE = balanced, AMBER = off.
+   No red/green. A glyph prefix carries the state without color. */
 .heroes-unbound-d10 .pdf-dice-row.budget.balanced {
-    background: #d1fae5;
-    color: #065f46;
+    background: #dbeafe;
+    color: #1e40af;
 }
-
+.heroes-unbound-d10 .pdf-dice-row.budget.balanced .pdf-dice-label::before {
+    content: "\2713\00a0";  /* ✓ */
+    font-weight: 800;
+}
 .heroes-unbound-d10 .pdf-dice-row.budget.overspent {
-    background: #fee2e2;
-    color: #991b1b;
+    background: #ffedd5;
+    color: #b45309;
 }
-
+.heroes-unbound-d10 .pdf-dice-row.budget.overspent .pdf-dice-label::before {
+    content: "\2717\00a0";  /* ✗ */
+    font-weight: 800;
+}
 .heroes-unbound-d10 .pdf-dice-row.budget.remaining {
     background: #fef3c7;
     color: #92400e;
+}
+.heroes-unbound-d10 .pdf-dice-row.budget.remaining .pdf-dice-label::before {
+    content: "\26A0\00a0";  /* ⚠ */
+    font-weight: 800;
+}
+
+/* Total Dice row in the corner block */
+.heroes-unbound-d10 .pdf-total-row {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--color-gray-light, #cbd5e1);
+}
+.heroes-unbound-d10 .pdf-total-value {
+    font-size: 13px;
+}
+
+/* ============================================
+   Balance Bar (full-width, two ledgers)
+   Colors are colorblind-safe: BLUE = balanced,
+   AMBER = off. Every state also carries a glyph
+   and text label so color is never the sole cue.
+   ============================================ */
+.heroes-unbound-d10 .pdf-balance-bar {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    margin-top: 10px;
+    border: 2px solid #1e3a5f;
+    border-radius: var(--radius-md, 8px);
+    overflow: hidden;
+    font-size: 11px;
+    background: #fff;
+}
+.heroes-unbound-d10 .pdf-balance-ledger {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    padding-right: 14px;
+    min-width: 0;
+}
+/* Two-ledger (hero) bar: pin the divider to the EXACT horizontal center.
+   Build occupies the left half; Situations + status share the right half.
+   Each ledger centers its own content within its half. */
+.heroes-unbound-d10 .pdf-balance-bar:not(.pdf-spend-bar) .pdf-balance-build {
+    flex: 0 0 50%;
+    justify-content: center;
+}
+.heroes-unbound-d10 .pdf-balance-bar:not(.pdf-spend-bar) .pdf-balance-situations {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+/* Status chip pushed to the far right of the bar. */
+.heroes-unbound-d10 .pdf-balance-status {
+    margin-left: auto;
+}
+/* Single-ledger spend bar (base/vehicle): there's only one ledger (SPEND)
+   plus a divider and status, so the default `margin-left:auto` on the status
+   stranded it at the far right with a wide empty gulf in the middle. Mirror
+   the two-ledger hero layout instead: the SPEND ledger occupies the left half
+   and centers its content; the status occupies the right half and centers its
+   content; the divider sits on the exact center line. */
+.heroes-unbound-d10 .pdf-spend-bar .pdf-balance-ledger {
+    flex: 0 0 50%;
+    justify-content: center;
+}
+.heroes-unbound-d10 .pdf-spend-bar .pdf-balance-status {
+    flex: 1 1 auto;
+    justify-content: center;
+    margin-left: 0;
+}
+/* Solo spend bar (base/vehicle): no divider, no status chip — just the cost
+   breakdown, centered across the whole bar. Bases and vehicles don't balance
+   their build against Situations/Advancement, so the "Balanced" chip is
+   meaningless for them and is omitted. Override the 50% rule above. */
+.heroes-unbound-d10 .pdf-spend-bar-solo {
+    justify-content: center;
+}
+.heroes-unbound-d10 .pdf-spend-bar-solo .pdf-balance-ledger {
+    flex: 0 1 auto;
+    justify-content: center;
+}
+/* Base/Vehicle: the form root is a flex column with `gap: 8px`, so the bar is
+   already spaced from the section above it. The generic `.pdf-balance-bar`
+   `margin-top: 10px` stacks on top of that gap (≈18px), reading as too wide.
+   Zero it so only the flex gap applies. */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-balance-bar,
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-balance-bar {
+    margin-top: 0;
+    /* v9.32.3: the bar is the form's LAST flex child on these two sheets, and
+       the form is a `flexcol` that Foundry stretches to the window height. On
+       a sparse sheet (a brand-new Base, everything 0D) the leftover space is
+       handed to the bar, which balloons from 40px to ~74px with its ledger
+       centred in the void. The hero sheet never shows it: its form carries no
+       `flexcol`, and its content fills the window anyway. The `@media print`
+       block has pinned this since v9.16, but the screen rules never did —
+       so the bug only ever showed in the window. Same pin, on screen:
+       content height, no growth. */
+    flex: 0 0 auto;
+    height: auto;
+    align-self: stretch;
+}
+.heroes-unbound-d10 .pdf-balance-ledger-label {
+    font-weight: 800;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: #1e3a5f;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+/* Distinct, colorblind-safe hues for the two ledger names: teal for
+   Build, violet for Situations. Both sit far from the amber "off" tint
+   and far from each other on axes that read clearly under red-green CVD. */
+.heroes-unbound-d10 .pdf-balance-build .pdf-balance-ledger-label {
+    color: #0e7490;   /* teal/cyan */
+}
+.heroes-unbound-d10 .pdf-balance-situations .pdf-balance-ledger-label {
+    color: #6d28d9;   /* violet */
+}
+/* Single-ledger spend bars (base/vehicle): teal SPEND label to match. */
+.heroes-unbound-d10 .pdf-spend-bar .pdf-balance-ledger-label {
+    color: #0e7490;
+}
+.heroes-unbound-d10 .pdf-balance-eq {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+}
+.heroes-unbound-d10 .pdf-balance-term {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+.heroes-unbound-d10 .pdf-term-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #475569;
+}
+.heroes-unbound-d10 .pdf-term-value {
+    font-size: 13px;
+    font-weight: 800;
+}
+.heroes-unbound-d10 .pdf-balance-op {
+    color: #64748b;
+    font-weight: 700;
+    align-self: flex-end;
+    padding-bottom: 1px;
+    flex: 0 0 auto;
+}
+/* The Total value keeps its chip styling but now lives in a labeled
+   mini-column like every other term, so its baseline lines up. */
+.heroes-unbound-d10 .pdf-term-value.pdf-balance-sum {
+    padding: 1px 6px;
+    border-radius: var(--radius-sm, 4px);
+    background: #e2e8f0;
+}
+.heroes-unbound-d10 .pdf-balance-divider {
+    width: 2px;
+    background: #1e3a5f;
+    flex: 0 0 auto;
+}
+.heroes-unbound-d10 .pdf-balance-status {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 6px 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* Per-ledger "off" tint (amber) — pairs with the ledger-off side */
+.heroes-unbound-d10 .pdf-balance-ledger.ledger-off {
+    background: #fff7ed;
+}
+.heroes-unbound-d10 .pdf-balance-ledger.ledger-off .pdf-balance-sum {
+    background: #fdba74;
+    color: #7c2d12;
+}
+
+/* Whole-bar state on the status chip */
+.heroes-unbound-d10 .pdf-balance-flag.balanced {
+    color: #1e40af;          /* blue, not green */
+}
+.heroes-unbound-d10 .pdf-balance-flag.unbalanced {
+    color: #b45309;          /* amber, not red */
+}
+.heroes-unbound-d10 .pdf-balance-bar.is-balanced {
+    border-color: #1e40af;
+}
+.heroes-unbound-d10 .pdf-balance-bar.is-balanced .pdf-balance-divider,
+.heroes-unbound-d10 .pdf-balance-bar.is-balanced .pdf-balance-status {
+    background: #dbeafe;
+}
+.heroes-unbound-d10 .pdf-balance-bar.is-unbalanced .pdf-balance-status {
+    background: #ffedd5;
+}
+/* The status chip is the last child, flush to the bar's rounded right edge.
+   Round its right corners to match so its background follows the curve
+   instead of squaring off past the border. */
+.heroes-unbound-d10 .pdf-balance-status {
+    border-top-right-radius: var(--radius-md, 8px);
+    border-bottom-right-radius: var(--radius-md, 8px);
 }
 
 /* ============================================
@@ -452,6 +695,29 @@
     transform: scale(1.1);
 }
 
+/* End-of-scene Fatigue control. Pulled out of the flex flow and vertically
+   centred so it contributes no height to the Resistances header — otherwise
+   the 24px button outgrows the 14px title and everything below shifts down
+   each time the control appears. */
+.heroes-unbound-d10 .pdf-resistances .pdf-section-header {
+    position: relative;
+}
+
+.heroes-unbound-d10 .pdf-resistances .pdf-clear-fatigue {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+}
+
+/* Re-state the translate, or the base :hover transform drops it mid-hover. */
+.heroes-unbound-d10 .pdf-resistances .pdf-clear-fatigue:hover {
+    transform: translateY(-50%) scale(1.1);
+}
+
 /* ============================================
    Anchoring Statements
    ============================================ */
@@ -476,15 +742,16 @@
 
 .heroes-unbound-d10 .pdf-statement-num {
     font-weight: 600;
-    font-size: 11px;
-    padding-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    padding-top: 2px;
 }
 
 .heroes-unbound-d10 .pdf-statement textarea {
     flex: 1;
     border: none;
     background: transparent;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.4;
     resize: none;
     min-height: 20px;
@@ -516,7 +783,7 @@
 .heroes-unbound-d10 .pdf-attribute-name {
     font-weight: 600;
     font-style: italic;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .heroes-unbound-d10 .pdf-attribute-value {
@@ -572,7 +839,37 @@
 }
 
 .heroes-unbound-d10 .pdf-resistances .pdf-attribute-row {
-    grid-template-columns: 90px 18px 45px 45px 1fr;
+    grid-template-columns: 78px 18px 42px 52px auto;
+    gap: 6px;
+    align-items: center;
+}
+/* Notes header on Resistances is print-only; hidden on the screen sheet
+   where there is no notes column in the grid. */
+.heroes-unbound-d10 .pdf-res-notes-head {
+    display: none;
+}
+/* Column header row above the resistance values */
+.heroes-unbound-d10 .pdf-resistances .pdf-resistance-headrow,
+.heroes-unbound-d10 .pdf-aptitudes .pdf-aptitude-headrow {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+.heroes-unbound-d10 .pdf-resistances .pdf-res-spacer,
+.heroes-unbound-d10 .pdf-aptitudes .pdf-res-spacer {
+    width: 18px;
+}
+.heroes-unbound-d10 .pdf-resistances .pdf-col-head,
+.heroes-unbound-d10 .pdf-aptitudes .pdf-col-head {
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: center;
+    color: var(--color-gray);
+}
+.heroes-unbound-d10 .pdf-aptitudes .pdf-col-head-notes {
+    text-align: left;
+    padding-left: 2px;
 }
 
 /* ============================================
@@ -596,8 +893,15 @@
     flex-direction: column;
 }
 
+/* Right-column sections size to their content by default (so short boxes
+   like Lifting and Running stay snug) ... */
 .heroes-unbound-d10 .pdf-right-column .pdf-section {
-    flex: 1;
+    flex: 0 0 auto;
+}
+/* ... except the content-heavy Situations panel, which grows to take any
+   remaining vertical space in the column. */
+.heroes-unbound-d10 .pdf-right-column .pdf-situations {
+    flex: 1 1 auto;
 }
 
 /* ============================================
@@ -634,8 +938,8 @@
 
 .heroes-unbound-d10 .pdf-item-name {
     flex: 1;
-    font-weight: 600;
-    font-size: 11px;
+    font-weight: 700;
+    font-size: 12px;
     color: var(--color-black);
     cursor: pointer;
 }
@@ -690,16 +994,243 @@
 .heroes-unbound-d10 .pdf-item-desc {
     margin-top: 4px;
     padding-left: 18px;
-    padding-right: 80px;
-    font-size: 10px;
+    padding-right: 8px;
+    font-size: 11px;
     color: var(--color-gray);
     font-style: italic;
     line-height: 1.4;
+}
+/* Plain description text gets a right boundary so it wraps before the
+   d20 + rating + controls column instead of running underneath it.
+   (The Multiform .pdf-mf-forms block is NOT wrapped in .pdf-desc-text,
+   so its carefully-aligned chips are unaffected.) */
+.heroes-unbound-d10 .pdf-item-desc .pdf-desc-text {
+    padding-right: 84px;
 }
 
 .heroes-unbound-d10 .pdf-item-desc strong {
     color: #555;
     font-style: normal;
+}
+
+/* ============================================
+   Multiform / grouped-power description blocks
+   (Proposal A: teal accent-tick form headers,
+   sub-powers as aligned name + right-chip rows.
+   No nested boxes — grouping is typographic.)
+   ============================================ */
+.heroes-unbound-d10 .pdf-mf-forms {
+    margin-top: 5px;
+    padding-left: 0;
+    padding-right: 0;
+}
+.heroes-unbound-d10 .pdf-mf-form {
+    margin-top: 12px;
+}
+.heroes-unbound-d10 .pdf-mf-form:first-child {
+    margin-top: 4px;
+}
+.heroes-unbound-d10 .pdf-mf-form-head {
+    font-size: 11px;
+    font-weight: 700;
+    font-style: normal;
+    color: #1a2733;
+    padding-left: 9px;
+    padding-bottom: 2px;
+    margin-bottom: 3px;
+    border-bottom: 1px solid #b9cbe0;
+}
+.heroes-unbound-d10 .pdf-mf-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 0 1px 9px;
+}
+.heroes-unbound-d10 .pdf-mf-name {
+    flex: 1;
+    font-size: 10px;
+    font-style: normal;
+    color: #334155;
+}
+.heroes-unbound-d10 .pdf-mf-name em {
+    color: #64748b;
+}
+.heroes-unbound-d10 .pdf-mf-chip {
+    flex: 0 0 auto;
+    /* Align the sub cluster (d20 + chip) under the top-level cluster. The
+       top chip sits LEFT of the edit/trash controls (~40px incl. gaps), so
+       the sub-chip must reserve matching space on its right. Combined with
+       the desc padding-right (8px), this margin lands the column.
+       NB: exact value verified visually in Foundry — FA control-icon widths
+       can't be measured in the build harness, so this is the live value. */
+    margin-right: 10px;
+    background: var(--color-white);
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 2px 8px;
+    font-weight: 600;
+    font-size: 11px;
+    line-height: normal;
+    min-width: 35px;
+    text-align: center;
+    font-style: normal;
+}
+/* d20 roll icon on each rollable sub-power row, matching the top-level
+   power affordance — SAME SIZE as the top-level d20 so the sheet reads
+   as one consistent system (hierarchy is carried by the form headers,
+   not by shrinking the controls). */
+.heroes-unbound-d10 .pdf-mf-roll-icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-right: 2px;
+    color: #9ca3af;
+    cursor: pointer;
+    text-decoration: none;
+}
+.heroes-unbound-d10 .pdf-mf-roll-icon i {
+    font-size: 14px;
+}
+.heroes-unbound-d10 .pdf-mf-roll-icon:hover {
+    color: #0e7490;
+}
+/* Non-rollable box (::: marker): same aligned chip, no interactivity. */
+.heroes-unbound-d10 .pdf-mf-chip-fixed {
+    cursor: default;
+}
+.heroes-unbound-d10 .pdf-mf-note {
+    display: block;
+    font-size: 9px;
+    color: #94a3b8;
+    font-style: italic;
+    padding-left: 9px;
+    line-height: 1.35;
+}
+/* Modifier lines (e.g. "Additional Forms") attach to the BASE power, not a
+   form, so they sit at the base indent level — not nested under the forms. */
+.heroes-unbound-d10 .pdf-mf-loose {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 10px;
+    color: #64748b;
+    font-style: italic;
+    padding-left: 0;
+    margin-top: 2px;
+}
+
+/* Persistent formatting-help block under description fields (item sheets).
+   Stays visible while typing, unlike a placeholder. Sits as a sibling
+   BELOW the description form-group and never steals the textarea's height. */
+
+/* Item edit-sheet form rows: labels share a fixed-width left column so all
+   the input boxes line up at the same left edge, with the boxes snug to
+   that column (overrides Foundry core's very wide default label column). */
+.heroes-unbound-d10 .sheet-body .form-group {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.heroes-unbound-d10 .sheet-body .form-group:not(.checkbox-group) > label {
+    flex: 0 0 104px !important;
+    width: 104px !important;
+    min-width: 104px !important;
+    margin: 0 !important;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    color: #334155;
+    white-space: nowrap;
+}
+/* Checkbox rows keep their inline label+checkbox layout, not the column. */
+.heroes-unbound-d10 .sheet-body .form-group.checkbox-group {
+    display: flex;
+    align-items: center;
+}
+.heroes-unbound-d10 .sheet-body .form-group > input,
+.heroes-unbound-d10 .sheet-body .form-group > textarea {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0;
+}
+/* The Description row holds a tall textarea — top-align its label so it sits
+   level with the top of the field instead of vertically centered. */
+.heroes-unbound-d10 .sheet-body .form-group:has(textarea) {
+    flex-direction: row !important;
+    align-items: flex-start;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.heroes-unbound-d10 .sheet-body .form-group:has(textarea) > label {
+    padding-top: 5px;
+}
+.heroes-unbound-d10 .sheet-body .form-group > textarea {
+    min-height: 220px;
+    height: 100%;
+    resize: vertical;
+}
+
+/* Enhanced KB holds a die count, not a sentence, so it keeps a small box
+   instead of the full-width stretch every other input on these sheets gets.
+   Needs the same weight as the rule above it, which is `!important`. */
+.heroes-unbound-d10 .sheet-body .form-group.hu-kb-enhanced > input[type="number"] {
+    flex: 0 0 60px !important;
+    width: 60px !important;
+}
+
+.heroes-unbound-d10 .hu-format-help {
+    flex: 0 0 auto;
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #475569;
+    line-height: 1.5;
+}
+.heroes-unbound-d10 .hu-format-help-title {
+    font-weight: 700;
+    color: #334155;
+    margin: 2px 0 3px;
+}
+.heroes-unbound-d10 .hu-format-help-title:not(:first-child) {
+    margin-top: 8px;
+}
+/* Two-column variant (Power sheet): basic formatting | forms & sub-powers,
+   side by side to use the horizontal space and keep the block short. */
+.heroes-unbound-d10 .hu-format-help-2col {
+    display: flex;
+    gap: 22px;
+    align-items: flex-start;
+}
+.heroes-unbound-d10 .hu-format-help-2col .hu-format-col {
+    flex: 1 1 0;
+    min-width: 0;
+}
+/* Inside columns, the second title shouldn't get the stacked top margin. */
+.heroes-unbound-d10 .hu-format-col .hu-format-help-title:not(:first-child) {
+    margin-top: 0;
+}
+.heroes-unbound-d10 .hu-format-help-list {
+    margin: 0;
+    padding-left: 16px;
+}
+.heroes-unbound-d10 .hu-format-help-list li {
+    margin: 1px 0;
+}
+.heroes-unbound-d10 .hu-format-help code {
+    background: #e2e8f0;
+    border-radius: 3px;
+    padding: 0 4px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10px;
+    color: #0f172a;
 }
 
 /* ============================================
@@ -772,6 +1303,13 @@
     padding: 8px 12px;
     cursor: pointer;
     user-select: none;
+    /* The section label is the click target; the default disclosure triangle
+       only indents it out of line with every other section header. */
+    list-style: none;
+}
+
+.heroes-unbound-d10 .pdf-notes-section summary::-webkit-details-marker {
+    display: none;
 }
 
 .heroes-unbound-d10 .pdf-notes-section summary:hover {
@@ -917,16 +1455,52 @@
 
 .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attribute-row,
 .heroes-unbound-d10 .pdf-base-sheet .pdf-attribute-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: 88px 18px 40px 1fr;
     align-items: center;
     gap: 8px;
+}
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-resistances .pdf-attribute-row,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistances .pdf-attribute-row {
+    grid-template-columns: 88px 18px 40px 52px;
+    align-items: center;
+}
+/* Header rows over Vehicle/Base Aptitudes & Resistances */
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-grid-headrow,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-grid-headrow,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-grid .pdf-grid-headrow {
+    border-bottom: none !important;
+    padding: 0;
+    margin-bottom: -4px;
+    align-items: end;
+}
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-grid-head-spacer,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-grid-head-spacer {
+    width: 18px;
+}
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-col-head,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-col-head {
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: center;
+    color: var(--color-gray);
+}
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-col-head-notes,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-col-head-notes {
+    text-align: left;
+    padding-left: 2px;
 }
 
 .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attribute-label,
 .heroes-unbound-d10 .pdf-base-sheet .pdf-attribute-label {
     flex: 0 0 auto;
-    min-width: 75px;
-    font-size: 10px;
+    /* 88px, not 75: COMPOSURE at 12px measures 77.8px and overflowed the old
+       track into the roll-icon column beside it. 88 restores the ~10px of
+       slack the former 10px type had; the Notes column is 1fr and absorbs it. */
+    min-width: 88px;
+    font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
 }
@@ -941,6 +1515,17 @@
     border-radius: var(--radius-sm);
     padding: 3px;
     background: var(--color-white);
+}
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attribute-value.pdf-damage,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attribute-value.pdf-damage {
+    background: #fee2e2;
+    border-color: #fca5a5;
+}
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attribute-value.pdf-current-derived,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attribute-value.pdf-current-derived {
+    background: #fef3c7;
+    border-color: #fcd34d;
+    color: #92400e;
 }
 
 /* Resistance labels (Cur/Max) - Vehicle/Base only */
@@ -988,17 +1573,9 @@
 .heroes-unbound-d10 .pdf-resistance-values-inline span {
     font-weight: 600;
     color: var(--color-gray);
-}
-
-/* Qualities section colors */
-.heroes-unbound-d10 .pdf-qualities .pdf-item {
-    background: #fef3c7;
-    border-color: #fcd34d;
-}
-
-.heroes-unbound-d10 .pdf-rated-qualities .pdf-item {
-    background: #fef9c3;
-    border-color: #fde047;
+}.heroes-unbound-d10 .pdf-qualities .pdf-item {
+    background: var(--hu-power-fill, #dbeafe);
+    border-color: var(--hu-power-border, #93c5fd);
 }
 
 /* ============================================
@@ -1016,6 +1593,10 @@
 /* Header and roller - no grow */
 .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-header {
     flex: 0 0 auto;
+    /* Zero the generic 4px header margin: the root flex `gap: 8px` already
+       spaces the header from the roller row. Without this the gap above the
+       Attack/Defense/Action buttons read as 12px (8px gap + 4px margin). */
+    margin-bottom: 0 !important;
 }
 
 .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-roller-row {
@@ -1028,9 +1609,12 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    flex: 1;
+    /* Flow like the hero sheet (see base single-column note): natural height
+       + whole-sheet scroll, so the balance bar is pushed down by growth
+       instead of the section scrolling internally under a pinned bar. */
+    flex: 0 0 auto;
     min-height: 0;
-    overflow: auto;
+    overflow: visible;
 }
 
 /* Attributes section (Size, Physical Defense, Security) */
@@ -1049,7 +1633,7 @@
 
 .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-attributes .pdf-attribute-row label {
     min-width: 120px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -1080,7 +1664,9 @@
 
 /* Tighter name box for vehicle sheet */
 .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-name-box {
-    gap: 2px;
+    /* 2px left Owner and the Sentient row almost touching once Sentient
+       stopped being clipped out of the card. */
+    gap: 6px;
     padding: 6px 10px;
 }
 
@@ -1122,7 +1708,9 @@
 
 /* Tighter name box for base sheet */
 .heroes-unbound-d10 .pdf-base-sheet .pdf-name-box {
-    gap: 2px;
+    /* 2px left Owner and the Sentient row almost touching once Sentient
+       stopped being clipped out of the card. */
+    gap: 6px;
     padding: 6px 10px;
 }
 
@@ -1132,9 +1720,24 @@
     padding: 4px 0;
     border-bottom: 1px solid var(--color-gray-light);
 }
+/* Base Resistances: pack Max/Current together like the other sheets. The
+   general attributes-grid rule uses space-between, which on the resistance
+   rows spread Max and Current to opposite ends (too wide). Override to start
+   just for resistances; aptitudes keep their existing spacing. */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistances .pdf-attributes-grid .pdf-attribute-row,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-grid.pdf-resistances-grid .pdf-attribute-row {
+    justify-content: start;
+}
 
 .heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-grid .pdf-attribute-row:last-child {
     border-bottom: none;
+}
+
+.heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-grid .pdf-attribute-row.pdf-grid-headrow {
+    padding: 0;
+    margin-bottom: -4px;
+    align-items: end;
+    border-bottom: none !important;
 }
 
 /* Resistance values with current/max */
@@ -1156,14 +1759,17 @@
 /* Header - align all columns to top, no grow */
 .heroes-unbound-d10 .pdf-base-sheet .pdf-header {
     margin-bottom: 0 !important;
-    align-items: start;
+    /* stretch, not start: the two header columns then match each other's
+       height instead of each being pinned to a fixed 132px. The portrait
+       column keeps its own align-self: start. */
+    align-items: stretch;
     flex: 0 0 auto;
 }
 
 .heroes-unbound-d10 .pdf-base-sheet .pdf-header-left,
 .heroes-unbound-d10 .pdf-base-sheet .pdf-header-right {
     gap: 8px;
-    align-self: start;
+    align-self: stretch;
 }
 
 .heroes-unbound-d10 .pdf-base-sheet .pdf-header-center {
@@ -1177,7 +1783,7 @@
 .heroes-unbound-d10 .pdf-base-sheet .pdf-name-box {
     height: 94px !important;
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible;
     flex-shrink: 0;
 }
 
@@ -1185,7 +1791,7 @@
 .heroes-unbound-d10 .pdf-base-sheet .pdf-dice-box {
     height: 94px !important;
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -1196,8 +1802,10 @@
 .heroes-unbound-d10 .pdf-base-sheet .pdf-header-left,
 .heroes-unbound-d10 .pdf-base-sheet .pdf-header-right {
     gap: 8px;
-    align-self: start;
-    height: 132px;
+    align-self: stretch;
+    /* min-height, not height: 132px was clipping the Sentient row out of the
+       card entirely. The columns now grow to fit and stay equal to each other. */
+    min-height: 132px;
     display: flex;
     flex-direction: column;
 }
@@ -1227,9 +1835,13 @@
     flex-direction: column;
     gap: 8px;
     margin: 0;
-    flex: 1;
+    /* Flow like the hero sheet: let the content take its natural height and
+       let the whole sheet scroll, so the balance bar gets pushed down as the
+       sections grow. The old `flex: 1; overflow: auto` made this section
+       scroll internally while the bar stayed pinned below it. */
+    flex: 0 0 auto;
     min-height: 0;
-    overflow: auto;
+    overflow: visible;
 }
 
 /* Sections in single column */
@@ -1257,7 +1869,7 @@
 
 .heroes-unbound-d10 .pdf-base-sheet .pdf-attributes-list .pdf-attribute-row label {
     min-width: 120px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -1480,14 +2092,15 @@
     height: 12px;
 }
 
-/* Rating row - horizontal layout */
+/* Rating row - grid layout (aligns with header row) */
 .heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-row {
-    display: flex !important;
-    flex-direction: row !important;
+    display: grid !important;
+    grid-template-columns: 52px 18px 38px 50px;
     align-items: center;
     gap: 6px;
     padding: 0;
-    margin-top: 8px;
+    margin-top: 2px;
+    border-bottom: none;
 }
 
 .heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-label {
@@ -1499,13 +2112,19 @@
 .heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-value,
 .heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-max {
     width: 38px !important;
+    height: 24px !important;
+    box-sizing: border-box !important;
     text-align: center;
     font-weight: 600;
     font-size: 11px;
+    line-height: 1;
     border: 1px solid var(--color-gray-light);
     border-radius: var(--radius-sm);
     padding: 3px 4px;
     background: var(--color-white);
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
 }
 
 /* Current value gets yellow background */
@@ -1561,6 +2180,14 @@
     height: auto;
 }
 
+/* Qualities merged into one list — override the 1fr 1fr grid inherited from
+   .pdf-main-content so the single column runs full width. */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-main-content.pdf-single-column {
+    grid-template-columns: 1fr;
+    align-items: start;
+    height: auto;
+}
+
 .heroes-unbound-d10 .pdf-crowd-sheet .pdf-column {
     height: auto;
 }
@@ -1574,19 +2201,27 @@
 /* ============================================
    Situational Colors for Items
    ============================================ */
+/* Tokenised so they follow the palette. On a blue theme this is invisible;
+   on Golden Age they were blue cards on tan stock under a red banner.
+   Situations are deliberately NOT tokenised — the yellow is semantic and
+   should read the same in every theme. */
 .heroes-unbound-d10 .pdf-distinctions .pdf-item {
-    background: #f0f9ff;
-    border-color: #bae6fd;
+    background: var(--hu-item-fill, #f0f9ff);
+    border-color: var(--hu-item-border, #bae6fd);
 }
 
 .heroes-unbound-d10 .pdf-powers .pdf-item {
-    background: #dbeafe;
-    border-color: #93c5fd;
+    background: var(--hu-power-fill, #dbeafe);
+    border-color: var(--hu-power-border, #93c5fd);
 }
 
+/* Tokenised for the custom theme and for dark palettes, where a fixed light
+   yellow is unreadable. The fallback is the original yellow, so every light
+   theme is unchanged and the semantic "Situations are different" reading holds
+   wherever a palette doesn't deliberately override it. */
 .heroes-unbound-d10 .pdf-situations .pdf-item {
-    background: #fef3c7;
-    border-color: #fcd34d;
+    background: var(--hu-situation-fill, #FFF3CF);
+    border-color: var(--hu-situation-border, #E9C65B);
 }
 
 /* ============================================
@@ -1599,1090 +2234,742 @@
 }
 
 /* ============================================
-   Golden Age Theme
-   Late 1930s – Early 1950s
-   Warm newsprint, bold reds and golds, heavy inks
-   ============================================ */
-body.theme-neo-golden .heroes-unbound-d10 {
-    --color-blue: #b22234;
-    --color-blue-dark: #8b1a28;
-    --color-red: #1a2744;
-}
-
-body.theme-neo-golden .heroes-unbound-d10.sheet .window-content {
-    background: #f5f0e1;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-section {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-name-box {
-    border-color: #d4c9a8;
-    background: #faf6eb;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-dice-box {
-    border-color: #d4c9a8;
-    background: #faf6eb;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-hero-name {
-    color: #1a2744;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-section-title {
-    color: #c5960c;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-portrait {
-    border-color: #b22234;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-portrait:hover {
-    border-color: #8b1a28;
-}
-
-/* Golden Age item tints - warm */
-body.theme-neo-golden .heroes-unbound-d10 .pdf-distinctions .pdf-item {
-    background: #fdf6e3;
-    border-color: #e6d5a8;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-powers .pdf-item {
-    background: #fef0e1;
-    border-color: #e8c9a0;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-situations .pdf-item {
-    background: #f5ebe0;
-    border-color: #d5c4a1;
-}
-
-/* Golden Age inputs and fields */
-body.theme-neo-golden .heroes-unbound-d10 .pdf-attribute-value {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-item-rating {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-lm-field {
-    background: #faf6eb;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 input:focus,
-body.theme-neo-golden .heroes-unbound-d10 textarea:focus {
-    outline-color: #b22234;
-}
-
-/* Golden Age section dividers */
-body.theme-neo-golden .heroes-unbound-d10 .pdf-attribute-row {
-    border-bottom-color: #d4c9a8;
-}
-
-/* Golden Age base/vehicle sheets */
-body.theme-neo-golden .heroes-unbound-d10 .pdf-attribute-input {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-size-select {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-/* Golden Age notes section */
-body.theme-neo-golden .heroes-unbound-d10 .pdf-notes-section {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-notes-section summary {
-    color: #c5960c;
-}
-
-/* Golden Age crowd sheet */
-body.theme-neo-golden .heroes-unbound-d10 .pdf-crowd-rating-value,
-body.theme-neo-golden .heroes-unbound-d10 .pdf-crowd-rating-max {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-relationship-value,
-body.theme-neo-golden .heroes-unbound-d10 .pdf-relationship-box {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .pdf-crowd-type-select {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-/* Golden Age item sheet dialogs */
-body.theme-neo-golden .heroes-unbound-d10 .sheet-header {
-    background: #f0eadb;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .sheet-header h1 input {
-    color: #1a2744;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .sheet-body {
-    background: #f5f0e1;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .form-group input[type="text"],
-body.theme-neo-golden .heroes-unbound-d10 .form-group input[type="number"] {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-body.theme-neo-golden .heroes-unbound-d10 .form-group textarea {
-    background: #faf6eb;
-    border-color: #d4c9a8;
-}
-
-/* ============================================
-   Silver Age Theme
-   Late 1950s – Early 1970s
-   Cool whites, cosmic purples, bright emeralds
-   ============================================ */
-body.theme-neo-silver .heroes-unbound-d10 {
-    --color-blue: #7b2d8e;
-    --color-blue-dark: #5e1f6e;
-    --color-red: #4a1259;
-}
-
-body.theme-neo-silver .heroes-unbound-d10.sheet .window-content {
-    background: #f5f7fa;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-section {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-name-box {
-    border-color: #d8d4e0;
-    background: #fafafc;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-dice-box {
-    border-color: #d8d4e0;
-    background: #fafafc;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-hero-name {
-    color: #4a1259;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-section-title {
-    color: #1a9e5c;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-portrait {
-    border-color: #7b2d8e;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-portrait:hover {
-    border-color: #5e1f6e;
-}
-
-/* Silver Age item tints - cool */
-body.theme-neo-silver .heroes-unbound-d10 .pdf-distinctions .pdf-item {
-    background: #f3f0f7;
-    border-color: #d4cce0;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-powers .pdf-item {
-    background: #edf7f0;
-    border-color: #b8e0c8;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-situations .pdf-item {
-    background: #f0f3f7;
-    border-color: #c8d0e0;
-}
-
-/* Silver Age inputs and fields */
-body.theme-neo-silver .heroes-unbound-d10 .pdf-attribute-value {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-item-rating {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-lm-field {
-    background: #fafafc;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 input:focus,
-body.theme-neo-silver .heroes-unbound-d10 textarea:focus {
-    outline-color: #7b2d8e;
-}
-
-/* Silver Age section dividers */
-body.theme-neo-silver .heroes-unbound-d10 .pdf-attribute-row {
-    border-bottom-color: #d8d4e0;
-}
-
-/* Silver Age base/vehicle sheets */
-body.theme-neo-silver .heroes-unbound-d10 .pdf-attribute-input {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-size-select {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-/* Silver Age notes section */
-body.theme-neo-silver .heroes-unbound-d10 .pdf-notes-section {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-notes-section summary {
-    color: #1a9e5c;
-}
-
-/* Silver Age crowd sheet */
-body.theme-neo-silver .heroes-unbound-d10 .pdf-crowd-rating-value,
-body.theme-neo-silver .heroes-unbound-d10 .pdf-crowd-rating-max {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-relationship-value,
-body.theme-neo-silver .heroes-unbound-d10 .pdf-relationship-box {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .pdf-crowd-type-select {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-/* Silver Age item sheet dialogs */
-body.theme-neo-silver .heroes-unbound-d10 .sheet-header {
-    background: #eeecf3;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .sheet-header h1 input {
-    color: #4a1259;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .sheet-body {
-    background: #f5f7fa;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .form-group input[type="text"],
-body.theme-neo-silver .heroes-unbound-d10 .form-group input[type="number"] {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-body.theme-neo-silver .heroes-unbound-d10 .form-group textarea {
-    background: #fafafc;
-    border-color: #d8d4e0;
-}
-
-/* ============================================
-   Saturday Morning Theme
-   Super Friends, X-Men TAS, Spider-Man & Friends
-   Bright, warm, playful, energetic
-   ============================================ */
-body.theme-saturday .heroes-unbound-d10 {
-    --color-blue: #e86c2a;
-    --color-blue-dark: #c85a20;
-    --color-red: #2563eb;
-}
-
-body.theme-saturday .heroes-unbound-d10.sheet .window-content {
-    background: #fffdf5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-section {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-name-box {
-    border-color: #f0d9b5;
-    background: #fff9ee;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-dice-box {
-    border-color: #f0d9b5;
-    background: #fff9ee;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-hero-name {
-    color: #2563eb;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-section-title {
-    color: #d63384;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-portrait {
-    border-color: #e86c2a;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-portrait:hover {
-    border-color: #c85a20;
-}
-
-/* Saturday Morning item tints - warm pastels */
-body.theme-saturday .heroes-unbound-d10 .pdf-distinctions .pdf-item {
-    background: #fff0e6;
-    border-color: #f5c9a8;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-powers .pdf-item {
-    background: #fce7f3;
-    border-color: #f0b4d4;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-situations .pdf-item {
-    background: #fef9e7;
-    border-color: #f0e0a0;
-}
-
-/* Saturday Morning inputs and fields */
-body.theme-saturday .heroes-unbound-d10 .pdf-attribute-value {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-item-rating {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-lm-field {
-    background: #fff9ee;
-}
-
-body.theme-saturday .heroes-unbound-d10 input:focus,
-body.theme-saturday .heroes-unbound-d10 textarea:focus {
-    outline-color: #e86c2a;
-}
-
-/* Saturday Morning section dividers */
-body.theme-saturday .heroes-unbound-d10 .pdf-attribute-row {
-    border-bottom-color: #f0d9b5;
-}
-
-/* Saturday Morning base/vehicle sheets */
-body.theme-saturday .heroes-unbound-d10 .pdf-attribute-input {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-size-select {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-/* Saturday Morning notes section */
-body.theme-saturday .heroes-unbound-d10 .pdf-notes-section {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-notes-section summary {
-    color: #d63384;
-}
-
-/* Saturday Morning crowd sheet */
-body.theme-saturday .heroes-unbound-d10 .pdf-crowd-rating-value,
-body.theme-saturday .heroes-unbound-d10 .pdf-crowd-rating-max {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-relationship-value,
-body.theme-saturday .heroes-unbound-d10 .pdf-relationship-box {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .pdf-crowd-type-select {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-/* Saturday Morning item sheet dialogs */
-body.theme-saturday .heroes-unbound-d10 .sheet-header {
-    background: #fff0e0;
-}
-
-body.theme-saturday .heroes-unbound-d10 .sheet-header h1 input {
-    color: #2563eb;
-}
-
-body.theme-saturday .heroes-unbound-d10 .sheet-body {
-    background: #fffdf5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .form-group input[type="text"],
-body.theme-saturday .heroes-unbound-d10 .form-group input[type="number"] {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-body.theme-saturday .heroes-unbound-d10 .form-group textarea {
-    background: #fff9ee;
-    border-color: #f0d9b5;
-}
-
-/* ============================================
    Noir Theme
    Sin City, Batman Year One, Gotham Central
    High contrast black/white, amber accent
    ============================================ */
-body.theme-noir .heroes-unbound-d10 {
-    --color-blue: #8b6914;
-    --color-blue-dark: #6b5010;
-    --color-red: #d4a04a;
-}
-
-body.theme-noir .heroes-unbound-d10.sheet .window-content {
-    background: #141417;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-section {
-    background: #1e1e22;
-    border-color: #3a3a40;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-name-box {
-    border-color: #3a3a40;
-    background: #1e1e22;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-dice-box {
-    border-color: #3a3a40;
-    background: #1e1e22;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-hero-name {
-    color: #d4a04a;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-section-title {
-    color: #c9a23c;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-portrait {
-    border-color: #d4a04a;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-portrait:hover {
-    border-color: #e8b85a;
-}
-
-/* Noir: All text and labels */
-body.theme-noir .heroes-unbound-d10 .pdf-field-label,
-body.theme-noir .heroes-unbound-d10 .pdf-dice-label,
-body.theme-noir .heroes-unbound-d10 .pdf-attribute-name,
-body.theme-noir .heroes-unbound-d10 .pdf-attribute-label,
-body.theme-noir .heroes-unbound-d10 .pdf-statement-num,
-body.theme-noir .heroes-unbound-d10 .pdf-crowd-rating-label,
-body.theme-noir .heroes-unbound-d10 .pdf-crowd-rating-separator,
-body.theme-noir .heroes-unbound-d10 .pdf-crowd-size-inline {
-    color: #c0c0c0 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-attribute-row label {
-    color: #c0c0c0 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-dice-value {
-    color: #e8e8e8 !important;
-    font-weight: 700;
-}
-
-/* Noir: Inputs and fields */
-body.theme-noir .heroes-unbound-d10 .pdf-attribute-value,
-body.theme-noir .heroes-unbound-d10 .pdf-attribute-input,
-body.theme-noir .heroes-unbound-d10 .pdf-dice-input {
-    background: #282830 !important;
-    border-color: #3a3a40 !important;
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-attribute-value.pdf-current {
-    background: #2e2a20 !important;
-    border-color: #4a4530 !important;
-    color: #d4a04a !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-item-rating {
-    background: #282830;
-    border-color: #3a3a40;
-    color: #d4d4d4;
-}
-
-/* Noir: XP row */
-body.theme-noir .heroes-unbound-d10 .pdf-xp-input {
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-xp-input input {
-    background: #282830 !important;
-    border-color: #3a3a40 !important;
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-xp-input span {
-    color: #d4d4d4 !important;
-}
-
-/* Noir: Action dice */
-body.theme-noir .heroes-unbound-d10 .pdf-action-dice input {
-    background: #282830 !important;
-    border-color: #3a3a40 !important;
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-action-dice label {
-    color: #c0c0c0;
-}
-
-/* Noir: Text fields and textareas */
-body.theme-noir .heroes-unbound-d10 .pdf-field-value,
-body.theme-noir .heroes-unbound-d10 .pdf-statement textarea,
-body.theme-noir .heroes-unbound-d10 .pdf-attribute-notes,
-body.theme-noir .heroes-unbound-d10 .pdf-notes-section textarea {
-    color: #d4d4d4 !important;
-    background: #1e1e22 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-roller-row input {
-    background: #1e1e22;
-    border-color: #3a3a40;
-    color: #d4d4d4;
-}
-
-/* Noir: Item tints - very subtle, desaturated */
-body.theme-noir .heroes-unbound-d10 .pdf-distinctions .pdf-item {
-    background: #22222a;
-    border-color: #3a3a44;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-powers .pdf-item {
-    background: #1e2228;
-    border-color: #343a44;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-situations .pdf-item {
-    background: #28251e;
-    border-color: #44403a;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-item-name {
-    color: #d4d4d4;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-item-desc {
-    color: #909090;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-item-desc strong {
-    color: #b0b0b0;
-}
-
-/* Noir: Budget/Validation Bars */
-body.theme-noir .heroes-unbound-d10 .pdf-dice-row.budget.balanced {
-    background: #1a2e1a !important;
-    color: #6ee7b7 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-dice-row.budget.overspent {
-    background: #2e1a1a !important;
-    color: #fca5a5 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-dice-row.budget.remaining {
-    background: #2e2a1a !important;
-    color: #d4a04a !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-dice-row.budget .pdf-dice-label {
-    color: inherit !important;
-}
-
-/* Noir: Lifting and Running */
-body.theme-noir .heroes-unbound-d10 .pdf-lm-label {
-    color: #c0c0c0 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-lm-value {
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-lm-icon {
-    color: #808080;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-lm-field {
-    background: #222226;
-}
-
-/* Noir: Size select */
-body.theme-noir .heroes-unbound-d10 .pdf-size-select {
-    background: #282830 !important;
-    border-color: #3a3a40 !important;
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-size-checkboxes input[type="checkbox"] {
-    accent-color: #d4a04a;
-}
-
-/* Noir: Crowd sheet */
-body.theme-noir .heroes-unbound-d10 .pdf-crowd-rating-value,
-body.theme-noir .heroes-unbound-d10 .pdf-crowd-rating-max {
-    background: #282830 !important;
-    border-color: #3a3a40 !important;
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-relationship-label {
-    color: #808080;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-relationship-value,
-body.theme-noir .heroes-unbound-d10 .pdf-relationship-box {
-    background: #1e1e22;
-    border-color: #3a3a40;
-    color: #d4d4d4;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-crowd-type-select {
-    background: #282830;
-    border-color: #3a3a40;
-    color: #d4d4d4;
-}
-
-/* Noir: Notes section */
-body.theme-noir .heroes-unbound-d10 .pdf-notes-section {
-    background: #1e1e22 !important;
-    border-color: #3a3a40 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-notes-section summary {
-    color: #c9a23c !important;
-}
-
-/* Noir: Quick roll icons */
-body.theme-noir .heroes-unbound-d10 .pdf-quick-roll {
-    color: #808080;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-quick-roll:hover {
-    color: #d4a04a;
-}
-
-/* Hero/Villain radio and Sentient checkbox */
-body.theme-noir .heroes-unbound-d10 .pdf-hero-villain-label {
-    color: #808080 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-hero-villain-label input[type="radio"],
-body.theme-noir .heroes-unbound-d10 .pdf-hero-villain-label input[type="checkbox"] {
-    accent-color: #d4a04a;
-}
-
-/* Edit toggle in banner */
-body.theme-noir .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle {
-    color: rgba(255,255,255,0.3);
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle:hover {
-    color: rgba(255,255,255,0.6);
-}
-
-body.theme-noir .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle.active {
-    color: white;
-}
-
-/* Noir: Focus outline */
-body.theme-noir .heroes-unbound-d10 input:focus,
-body.theme-noir .heroes-unbound-d10 textarea:focus {
-    outline-color: #d4a04a;
-}
-
-/* Noir: Item sheet dialogs */
-body.theme-noir .heroes-unbound-d10 .sheet-header {
-    background: #1e1e22 !important;
-    border-bottom: 1px solid #3a3a40 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .sheet-header h1 input {
-    color: #d4a04a !important;
-    background: transparent !important;
-    border: none !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .sheet-body {
-    background: #141417 !important;
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .form-group label {
-    color: #c0c0c0 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .form-group input[type="text"],
-body.theme-noir .heroes-unbound-d10 .form-group input[type="number"] {
-    background: #282830 !important;
-    border: 1px solid #3a3a40 !important;
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .form-group textarea {
-    background: #1e1e22 !important;
-    border: 1px solid #3a3a40 !important;
-    color: #d4d4d4 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .form-group input::placeholder,
-body.theme-noir .heroes-unbound-d10 .form-group textarea::placeholder {
-    color: #606060 !important;
-}
-
-body.theme-noir .heroes-unbound-d10 .form-group input[type="checkbox"] {
-    accent-color: #d4a04a;
-}
 
 /* ============================================
-   Foundry Dark Theme Support
+   THEME LAYER — scoped to the sheet element, not <body>.
+   `body .heroes-unbound-d10.theme-x` rather than `body.theme-x .heroes-unbound-d10`:
+   identical specificity (0,2,1), but the theme class now lives on the sheet, so
+   two sheets open side by side can carry different themes.
+   Chassis + Bronze Age — four-color newsprint chrome.
+   Chrome only: no dimension, grid or font-size
+   changes, so layout behaves exactly as in
+   every other theme at any window size.
    ============================================ */
-body.theme-dark-modern .heroes-unbound-d10.sheet .window-content {
-    background: #2a2a2a;
+/* ---- chassis defaults -------------------------------------------------
+   Geometry lives here so a variant only has to restate a palette. Any theme
+   carrying .hu-chassis inherits these; a theme block overrides what differs. */
+body .heroes-unbound-d10.hu-chassis {
+    --hu-panel-border: 3px;
+    --hu-panel-shadow: 4px;
+    --hu-chip-border: 2px;
+    --hu-chip-shadow: 3px;
+    --hu-skew: -9deg;
+    --hu-caption-stroke: 0.7px;
+    /* Ink does double duty on light themes: borders need contrast against the
+       PANEL, hard shadows against the STOCK. One value serves both while both
+       are light. Invert the sheet and they pull apart — hence separate tokens,
+       each defaulting to ink so nothing changes for a light palette. */
+    --hu-shadow: var(--hu-ink);
+    --hu-stroke: var(--hu-ink);
+    --hu-dot-r: 1.4px;
+    --hu-dot-gap: 7px;
+
+    /* The screen as a whole, so a theme can switch it off rather than tune it
+       to invisibility. Set --hu-screen: none for an unscreened press. */
+    --hu-screen: radial-gradient(var(--hu-dot) var(--hu-dot-r),
+                                 transparent calc(var(--hu-dot-r) + 0.1px));
+
+    /* Shadow geometry separate from shadow colour. Blur 0 is the hard offset
+       the Ben-Day themes use; a theme wanting soft separation raises the blur
+       and drops the offsets. Either can go to 0 to remove the shadow entirely,
+       which is the right answer when the surface behind it is the same value. */
+    --hu-shadow-blur: 0px;
+
+    /* Panel fill style. none = flat; a theme may substitute a gradient, in
+       which case check text contrast at the gradient's LIGHTEST point. */
+    --hu-panel-image: none;
+
+    /* Caption fill style, same rule as panels — gradient banners check their
+       lettering against the gradient's lightest stop. */
+    --hu-banner-image: none;
+
+    /* Horizontal panel border, split from the vertical so a theme can letterbox
+       (heavy top and bottom, thin sides). Defaults to the vertical. */
+    --hu-panel-border-x: var(--hu-panel-border);
+
+    /* Horizontal shadow offset, split from the vertical so a theme can light
+       its panels from directly above rather than diagonally. */
+    --hu-shadow-x: var(--hu-panel-shadow);
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-section {
-    background: #3a3a3a;
-    border-color: #555;
+/* ---- Newsstand palette ------------------------------------------------
+   Four-colour newsprint: cream stock, blue screen, heavy ink.
+   A sibling variant is this block with different values and nothing else. */
+body .heroes-unbound-d10.theme-comic {
+    --color-blue: #0b63b0;
+    --color-blue-dark: #084a85;
+    --color-red: #d81f26;
+    --hu-ink: #12121a;
+    --hu-paper: #fdf4e0;
+    --hu-panel: #fffdf6;
+    --hu-field: #ffffff;
+    --hu-dot: rgba(11, 99, 176, 0.16);
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-name-box,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-box {
-    border-color: #555;
-    background: #3a3a3a;
+/* ---- Custom palette ---------------------------------------------------
+   The only theme whose values come from settings rather than from this file.
+   JS writes --huc-* onto <body>; they inherit down and resolve here. Mapping
+   through a second variable name is deliberate: the chassis sets its geometry
+   defaults directly on the sheet element, which would beat anything inherited
+   from body, so the custom values need a name of their own to land on. */
+body .heroes-unbound-d10.theme-custom {
+    --color-blue: var(--huc-banner, #0b63b0);
+    --color-blue-dark: var(--huc-banner-dark, #084a85);
+    --color-red: var(--huc-name, #d81f26);
+    --hu-ink: var(--huc-ink, #12121a);
+    --hu-text: var(--huc-text, #12121a);
+    --hu-banner-text: var(--huc-banner-text, #fffdf6);
+    --hu-paper: var(--huc-paper, #fdf4e0);
+    --hu-panel: var(--huc-panel, #fffdf6);
+    --hu-field: var(--huc-field, #ffffff);
+    /* --huc-stripe is written by huApplyCustomPalette ONLY when the chosen
+       paper is darker than the panel, i.e. only when the paper-derived stripe
+       would invert. Unset on every light palette, so this falls through to the
+       paper exactly as before. */
+    --hu-stripe: var(--huc-stripe, var(--huc-paper, #fdf4e0));
+    --hu-dot: var(--huc-dot, rgba(11, 99, 176, 0.16));
+    --hu-dot-r: var(--huc-dot-r, 1.4px);
+    --hu-dot-gap: var(--huc-dot-gap, 7px);
+    --hu-item-fill: var(--huc-item-fill, #f0f9ff);
+    --hu-item-border: var(--huc-item-border, #bae6fd);
+    --hu-power-fill: var(--huc-power-fill, #dbeafe);
+    --hu-power-border: var(--huc-power-border, #93c5fd);
+    --hu-situation-fill: var(--huc-situation-fill, #FFF3CF);
+    --hu-situation-border: var(--huc-situation-border, #E9C65B);
+    --hu-shadow: var(--huc-shadow, var(--huc-ink, #12121a));
+    --hu-stroke: var(--huc-stroke, var(--huc-ink, #12121a));
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-hero-name {
-    color: #ef4444;
+/* Body text only gets a token on the custom theme. The presets are all light
+   stock and inherit their text colour from the base sheet; forcing a colour on
+   them would be a visual change for no gain. A custom dark stock needs it. */
+body .heroes-unbound-d10.theme-custom,
+body .heroes-unbound-d10.theme-custom .pdf-attribute-name,
+body .heroes-unbound-d10.theme-custom .pdf-item-name,
+body .heroes-unbound-d10.theme-custom .pdf-field-label,
+body .heroes-unbound-d10.theme-custom .pdf-statement textarea,
+body .heroes-unbound-d10.theme-custom .pdf-attribute-notes,
+body .heroes-unbound-d10.theme-custom input[type="text"]:not(.pdf-hero-name),
+body .heroes-unbound-d10.theme-custom input[type="number"] {
+    color: var(--hu-text);
 }
 
-/* === ALL labels and text in dark mode === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-field-label,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-label,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-name,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-label,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-statement-num,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-rating-label,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-rating-separator,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-size-inline {
-    color: #e0e0e0 !important;
+/* ---- Modern Age --------------------------------------------------------
+   Digital colour on coated stock. What ended the dot era was separations done
+   on a screen, so: no halftone, flat fills, thin borders, and a soft short
+   shadow instead of the hard offset — the hard offset is as much a Bronze Age
+   signal as the dots are. Stock stays a hair off white so panels still lift;
+   pure-on-pure would leave the border doing all the work. */
+body .heroes-unbound-d10.theme-modern {
+    --color-blue: #4f46e5;
+    --color-blue-dark: #4338ca;
+    --color-red: #e11d48;
+    --hu-ink: #0f172a;
+    --hu-paper: #f3f5f9;
+    --hu-panel: #ffffff;
+    --hu-field: #ffffff;
+    --hu-screen: none;
+    --hu-panel-border: 1px;
+    --hu-chip-border: 1px;
+    --hu-panel-shadow: 1px;
+    --hu-shadow-blur: 7px;
+    --hu-shadow: rgba(15, 23, 42, 0.14);
+    --hu-chip-shadow: 1px;
+    --hu-caption-stroke: 0px;
+    --hu-item-fill: #eef2ff;
+    --hu-item-border: #c7d2fe;
+    --hu-power-fill: #e0e7ff;
+    --hu-power-border: #a5b4fc;
 }
 
-/* Generic labels in attribute rows (Size:, Material Strength:, Security:, etc.) */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-row label {
-    color: #e0e0e0 !important;
+/* ---- Prestige ----------------------------------------------------------
+   Baxter paper, and Baxter paper is WHITE. The prestige format meant BETTER
+   stock — brighter, heavier, coated — which is why those books could hold deep
+   solid blacks and rich colour instead of muddy newsprint. Dark Knight and
+   Watchmen are tonally dark printed on the brightest paper in the room, so this
+   is a bright sheet with deep ink, not a dark one.
+   The screen survives but goes very fine, because better stock could hold it. */
+body .heroes-unbound-d10.theme-prestige {
+    --color-blue: #2b3a55;
+    --color-blue-dark: #1d2839;
+    --color-red: #9b2226;
+    --hu-ink: #0b0b0d;
+    --hu-paper: #e7e6e2;
+    --hu-panel: #fcfcfa;
+    --hu-field: #ffffff;
+    --hu-dot: rgba(30, 32, 44, 0.06);
+    --hu-dot-r: 0.8px;
+    --hu-dot-gap: 4px;
+    --hu-panel-border: 2px;
+    --hu-panel-shadow: 3px;
+    --hu-caption-stroke: 0.5px;
+    --hu-item-fill: #eceef2;
+    --hu-item-border: #b6bdc9;
+    --hu-power-fill: #e2e6ed;
+    --hu-power-border: #9ba6b6;
+    --hu-situation-fill: #f1e6c8;
+    --hu-situation-border: #c3a961;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-section-title {
-    color: #60a5fa;
+/* ---- Chromium ----------------------------------------------------------
+   The speculator boom: foil covers, glossy stock, everything rendered. Two-stop
+   gradient captions with a highlight band, soft glow in place of a hard shadow,
+   thin crisp borders. Gradients stay on furniture only — field backgrounds are
+   flat, because a gradient behind typed text is where this era went wrong.
+   Caption contrast is checked against the gradient's LIGHTEST stop. */
+body .heroes-unbound-d10.theme-chromium {
+    --color-blue: #3b82f6;
+    --color-blue-dark: #2563eb;
+    --color-red: #d6208a;
+    --hu-ink: #131a2b;
+    --hu-paper: #ffffff;
+    --hu-panel: #ffffff;
+    --hu-field: #ffffff;
+    --hu-screen: none;
+    --hu-banner-image: linear-gradient(162deg, #4c1d95 0%, #1d4ed8 52%, #2f74e8 78%, #1d4ed8 100%);
+    --hu-panel-border: 1px;
+    --hu-chip-border: 1px;
+    --hu-panel-shadow: 0px;
+    --hu-shadow-x: 0px;
+    --hu-shadow-blur: 10px;
+    --hu-shadow: rgba(76, 29, 149, 0.30);
+    --hu-chip-shadow: 0px;
+    --hu-caption-stroke: 0px;
+    --hu-item-fill: #f1ecfe;
+    --hu-item-border: #c4b1f5;
+    --hu-power-fill: #e6ecfd;
+    --hu-power-border: #a8bef6;
 }
 
-/* === Items === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-item {
-    background: #404040;
-    border-color: #555;
+/* ---- Widescreen --------------------------------------------------------
+   Turn-of-the-century cinematic books: decompressed, muted, letterboxed.
+   Panels are framed like a 2.39:1 crop — heavy top and bottom, thin sides —
+   which is what --hu-panel-border-x exists for. Lit from directly above via
+   --hu-shadow-x: 0, and a slight vertical gradient, lighter at the top.
+   One controlled accent: steel blue against amber. */
+body .heroes-unbound-d10.theme-widescreen {
+    --color-blue: #40617f;
+    --color-blue-dark: #2e4a63;
+    --color-red: #966218;
+    --hu-ink: #232a31;
+    --hu-paper: #e4e6e8;
+    --hu-panel: #f7f8f9;
+    --hu-panel-image: linear-gradient(180deg, #fdfdfe 0%, #eef0f2 100%);
+    --hu-field: #ffffff;
+    --hu-screen: none;
+    --hu-panel-border: 4px;
+    --hu-panel-border-x: 1px;
+    --hu-panel-shadow: 3px;
+    --hu-shadow-x: 0px;
+    --hu-shadow-blur: 6px;
+    --hu-shadow: rgba(35, 42, 49, 0.22);
+    --hu-chip-shadow: 2px;
+    --hu-caption-stroke: 0.4px;
+    --hu-item-fill: #e8ecef;
+    --hu-item-border: #aab6c0;
+    --hu-power-fill: #dfe5ea;
+    --hu-power-border: #94a4b1;
+    --hu-situation-fill: #f0e3c9;
+    --hu-situation-border: #c2a264;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-item-name {
-    color: #e0e0e0;
+/* ---- Painted -----------------------------------------------------------
+   Fully painted mature-readers books. No screen — paint has no dots — but a
+   very faint canvas grain so it doesn't read as sterile, built from two offset
+   gradients at low alpha rather than a dot lattice.
+   Ink is a brushed mid-brown rather than black: borders sit heavier but at
+   lower contrast against the panel, which is what a painted edge does. */
+body .heroes-unbound-d10.theme-painted {
+    --color-blue: #6d2f2a;
+    --color-blue-dark: #522119;
+    --color-red: #46596b;
+    --hu-ink: #6b5c45;
+    --hu-stroke: #3b3226;
+    --hu-shadow: rgba(59, 50, 38, 0.30);
+    --hu-paper: #ded5c4;
+    --hu-panel: #f1eadd;
+    --hu-field: #fbf7ef;
+    --hu-screen: linear-gradient(115deg, rgba(90, 76, 56, 0.05) 0 2px, transparent 2px 6px),
+                 linear-gradient(15deg, rgba(90, 76, 56, 0.04) 0 2px, transparent 2px 7px);
+    --hu-dot-gap: 9px;
+    --hu-panel-border: 4px;
+    --hu-panel-shadow: 2px;
+    --hu-shadow-blur: 5px;
+    --hu-chip-shadow: 2px;
+    --hu-caption-stroke: 0.6px;
+    --hu-item-fill: #e9dfc9;
+    --hu-item-border: #bfa87e;
+    --hu-power-fill: #ddd3bd;
+    --hu-power-border: #a89372;
+    --hu-situation-fill: #ded0a8;
+    --hu-situation-border: #a68f52;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-item-desc {
-    color: #a0a0a0;
+/* ---- Noir --------------------------------------------------------------
+   Chiaroscuro, not inversion. Lit surfaces in a dark room: the STOCK goes
+   near-black and the panels stay bone, lit against it. Text therefore sits on
+   light panels throughout, so none of the dark-theme machinery applies.
+   Two consequences the concept decides rather than taste:
+   - No screen. Film isn't printed, so there are no dots.
+   - Panel shadow 0. A black shadow cast onto black stock is nothing; the
+     separation IS the bone panel against the dark. The banner shadow stays,
+     because banners sit on panels, where a hard black offset still reads. */
+body .heroes-unbound-d10.theme-noir {
+    --color-blue: #2f3540;
+    --color-blue-dark: #1d2129;
+    --color-red: #a32b28;
+    --hu-ink: #14161a;
+    --hu-shadow: #000000;
+    --hu-stroke: #14161a;
+    --hu-paper: #0e0f11;
+    --hu-panel: #e9e7e1;
+    --hu-field: #f8f7f3;
+    /* Noir's stock is black, so the stripe can't come off the paper. Reuse the
+       item fill: already in Noir's vocabulary, and a 4.5 L* step below the
+       panel — inside the 1.5–7.7 range the other themes' stripes span. */
+    --hu-stripe: #dedad2;
+    --hu-screen: none;
+    --hu-panel-shadow: 0px;
+    --hu-chip-shadow: 3px;
+    --hu-caption-stroke: 0.8px;
+    --hu-item-fill: #dedad2;
+    --hu-item-border: #b0a99c;
+    --hu-power-fill: #d3cfc5;
+    --hu-power-border: #a09889;
+    --hu-situation-fill: #e6dcb4;
+    --hu-situation-border: #b8a463;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-item-desc strong {
-    color: #c0c0c0;
+/* ---- Golden Age palette ------------------------------------------------
+   Pulp stock and a coarse screen: warm tan paper, wider dot pitch, a heavier
+   ink that reads brown-black rather than blue-black, and a red banner in place
+   of the blue. Chunkier furniture to match soft 1940s presswork. */
+body .heroes-unbound-d10.theme-neo-golden {
+    --color-blue: #b03a2b;
+    --color-blue-dark: #872a1e;
+    --color-red: #1d3f7a;
+    --hu-ink: #1d1509;
+    --hu-paper: #f2e5c6;
+    --hu-panel: #fdf7e7;
+    --hu-field: #fffdf4;
+    --hu-dot: rgba(150, 82, 40, 0.17);
+    --hu-dot-r: 1.9px;
+    --hu-dot-gap: 9px;
+    --hu-panel-shadow: 5px;
+    --hu-caption-stroke: 0.9px;
+    --hu-item-fill: #fbf0da;
+    --hu-item-border: #ddbe86;
+    --hu-power-fill: #f6e4c0;
+    --hu-power-border: #cda765;
 }
 
-/* === All input fields and value boxes === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-value,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-input,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-input {
-    background: #4a4a4a !important;
-    border-color: #555 !important;
-    color: #e0e0e0 !important;
+/* ---- Ben-Day palette ---------------------------------------------------
+   Named for the screen rather than for an era, because that's what it actually
+   is: the cyan/magenta process pairing, which reads more Lichtenstein than
+   Amazing Fantasy. Calling it Silver Age overclaimed — the era's books ran bold
+   primaries on brighter stock, not CMY.
+   Separated from Newsstand by hue rather than by tint; the earlier cool-blue
+   paper read as graph paper and sat too close to it. --color-red drives nothing
+   but the hero name, so the magenta is contained. */
+body .heroes-unbound-d10.theme-neo-silver {
+    --color-blue: #0e86d4;
+    --color-blue-dark: #0a6aa8;
+    --color-red: #d6197f;
+    --hu-ink: #10141c;
+    --hu-paper: #f9fbfd;
+    --hu-panel: #ffffff;
+    --hu-field: #ffffff;
+    --hu-dot: rgba(0, 162, 216, 0.13);
+    --hu-dot-r: 1.15px;
+    --hu-dot-gap: 6px;
+    --hu-panel-shadow: 3px;
+    --hu-chip-shadow: 2px;
+    --hu-caption-stroke: 0.55px;
+    --hu-item-fill: #edfaff;
+    --hu-item-border: #a2e1f5;
+    --hu-power-fill: #d5f1fc;
+    --hu-power-border: #6dcbe9;
 }
 
-/* Current resistance values (the yellow-tinted ones) */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-value.pdf-current {
-    background: #4a4a3a !important;
-    border-color: #666 !important;
-    color: #fcd34d !important;
+/* Halftone newsprint ground */
+body .heroes-unbound-d10.hu-chassis.sheet .window-content {
+    background-color: var(--hu-paper);
+    background-image: var(--hu-screen);
+    background-size: var(--hu-dot-gap) var(--hu-dot-gap);
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-item-rating {
-    background: #4a4a4a;
-    border-color: #555;
-    color: #e0e0e0;
+/* Panels: heavy ink outline and a hard drop shadow, no blur.
+   Notes is a <details> rather than a .pdf-section, so it has to be named here
+   or it keeps the base 2px border and sits flat next to every other panel. */
+body .heroes-unbound-d10.hu-chassis .pdf-section,
+body .heroes-unbound-d10.hu-chassis .pdf-notes-section {
+    background-image: var(--hu-panel-image);
+    background-color: var(--hu-panel);
+    border-style: solid;
+    border-color: var(--hu-ink);
+    border-width: var(--hu-panel-border) var(--hu-panel-border-x);
+    box-shadow: var(--hu-shadow-x) var(--hu-panel-shadow) var(--hu-shadow-blur) var(--hu-shadow);
 }
 
-/* === Hero: Creation Pool, XP, Dice Values === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-value {
-    color: #ffffff !important;
-    font-weight: 700;
+body .heroes-unbound-d10.hu-chassis .pdf-dice-box {
+    background: var(--hu-panel);
+    border: var(--hu-chip-border) solid var(--hu-ink);
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-roller-row input,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-experience {
-    background: #3a3a3a;
-    border-color: #555;
-    color: #e0e0e0;
+/* Matches the dice box opposite it. The name gets its breathing room from
+   .pdf-hero-name's own padding, not from dropping the card's frame. */
+body .heroes-unbound-d10.hu-chassis .pdf-name-box {
+    background: var(--hu-panel);
+    border: var(--hu-chip-border) solid var(--hu-ink);
 }
 
-/* Action dice input */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-action-dice input {
-    background: #4a4a4a !important;
-    border-color: #555 !important;
-    color: #e0e0e0 !important;
+/* The hero name is a logo, not a field — kill the input chrome Foundry draws
+   underneath, which otherwise reads as a ghost box around the lettering. */
+body .heroes-unbound-d10.hu-chassis .pdf-hero-name {
+    background: transparent;
+    border: none;
+    box-shadow: none;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-action-dice label {
-    color: #e0e0e0;
+/* Superseded: Real Name and Owner are now underlined rather than boxed.
+   See the .pdf-field-value rule further down. */
+
+/* The Solo/Group Rating boxes carry !important on border-color and background
+   in the base sheet, so the blanket input rule sets their 2px width but loses
+   the colour — they rendered as 2px of pale grey. Restate at equal weight.
+   CUR keeps its yellow fill; only the outline changes. */
+body .heroes-unbound-d10.hu-chassis .pdf-crowd-sheet .pdf-crowd-rating-max,
+body .heroes-unbound-d10.hu-chassis .pdf-crowd-sheet .pdf-crowd-rating-value {
+    border: var(--hu-chip-border) solid var(--hu-ink) !important;
 }
 
-/* XP row */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-xp-input {
-    color: #e0e0e0 !important;
+body .heroes-unbound-d10.hu-chassis .pdf-crowd-sheet .pdf-crowd-rating-max {
+    background: var(--hu-field) !important;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-xp-input input {
-    background: #4a4a4a !important;
-    border-color: #555 !important;
-    color: #e0e0e0 !important;
+/* Base and Vehicle header cards hold one field fewer than the hero's, so their
+   last row sat hard against the bottom edge. Applied to the dice box too, so
+   both sides of the header keep the same internal spacing. */
+.heroes-unbound-d10 .pdf-base-sheet .pdf-name-box,
+.heroes-unbound-d10 .pdf-base-sheet .pdf-dice-box,
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-name-box,
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-dice-box {
+    /* 16px was set when Owner was the last visible row; with Sentient below it
+       that much trailing space reads as a gap rather than a margin. */
+    padding-bottom: 8px;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .pdf-xp-input span {
-    color: #e0e0e0 !important;
-}
-
-/* === Text fields, textareas, notes === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-field-value,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-statement textarea,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-attribute-notes,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-notes-section textarea {
-    color: #e0e0e0 !important;
-    background: #3a3a3a !important;
-}
-
-/* === Item category tints === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-distinctions .pdf-item {
-    background: #2d4a5e;
-    border-color: #4a7a9e;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-powers .pdf-item {
-    background: #2d3e5e;
-    border-color: #4a6a9e;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-situations .pdf-item {
-    background: #5e4a2d;
-    border-color: #9e7a4a;
-}
-
-/* === Budget/Validation Bars (all sheets) === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-row.budget.balanced {
-    background: #1a3a2a !important;
-    color: #6ee7b7 !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-row.budget.overspent {
-    background: #3a1a1a !important;
-    color: #fca5a5 !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-row.budget.remaining {
-    background: #3a2e1a !important;
-    color: #fcd34d !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-dice-row.budget .pdf-dice-label {
-    color: inherit !important;
-}
-
-/* === Lifting and Running (Hero + Vehicle) === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-lm-label {
-    color: #e0e0e0 !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-lm-value {
-    color: #e0e0e0 !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-lm-icon {
-    color: #a0a0a0;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-lm-field {
-    background: #404040;
-}
-
-/* === Base + Vehicle: Size select === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-size-select {
-    background: #4a4a4a !important;
-    border-color: #555 !important;
-    color: #e0e0e0 !important;
-}
-
-/* === Size checkboxes === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-size-checkboxes input[type="checkbox"] {
-    accent-color: #60a5fa;
-}
-
-/* === Crowd Sheet === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-rating-value,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-rating-max {
-    background: #4a4a4a !important;
-    border-color: #555 !important;
-    color: #e0e0e0 !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-relationship-label {
-    color: #a0a0a0;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-relationship-value,
-body.theme-dark-modern .heroes-unbound-d10 .pdf-relationship-box {
-    background: #3a3a3a;
-    border-color: #555;
-    color: #e0e0e0;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-crowd-type-select {
-    background: #4a4a4a;
-    border-color: #555;
-    color: #e0e0e0;
-}
-
-/* === Notes section (all sheets) === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-notes-section {
-    background: #3a3a3a !important;
-    border-color: #555 !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-notes-section summary {
-    color: #60a5fa !important;
-}
-
-/* === Quick roll dice icons === */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-quick-roll {
-    color: #a0a0a0;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-quick-roll:hover {
-    color: #60a5fa;
-}
-
-/* Hero/Villain radio and Sentient checkbox */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-hero-villain-label {
-    color: #a0a0a0 !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-hero-villain-label input[type="radio"],
-body.theme-dark-modern .heroes-unbound-d10 .pdf-hero-villain-label input[type="checkbox"] {
-    accent-color: #60a5fa;
-}
-
-/* Edit toggle in banner */
-body.theme-dark-modern .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle {
-    color: rgba(255,255,255,0.3);
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle:hover {
-    color: rgba(255,255,255,0.6);
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .pdf-brand-box .pdf-edit-toggle.active {
-    color: white;
-}
-
-/* === Item Sheet Dialogs (Distinctions, Powers, Situations, Qualities) === */
-
-/* Window background for item sheets */
-.theme-dark-modern .window-content:has(.heroes-unbound-d10) {
-    background: #2a2a2a !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .sheet-header {
-    background: #3a3a3a !important;
-    border-bottom: 1px solid #555 !important;
-}
-
-body.theme-dark-modern .heroes-unbound-d10 .sheet-header h1 input {
-    color: #ef4444 !important;
+/* Connected To is a textarea, so the blanket input rule deliberately skips it
+   and it was left showing the halftone through. */
+/* Sits directly on the card's fill — no inner rectangle. The base sheet already
+   declares these transparent and borderless; the faint box was Foundry's own
+   input chrome, which needs !important to clear. */
+body .heroes-unbound-d10.hu-chassis .pdf-crowd-sheet .pdf-relationship-value {
     background: transparent !important;
     border: none !important;
+    box-shadow: none !important;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .sheet-body {
-    background: #2a2a2a !important;
-    color: #e0e0e0 !important;
+/* The crowd count reads as inline prose. Fill and frame go; the ink underline
+   stays as the only cue that it's editable. */
+body .heroes-unbound-d10.hu-chassis .pdf-crowd-sheet .pdf-crowd-size-input {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--hu-ink) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .form-group label {
-    color: #e0e0e0 !important;
+/* The card behind it had no fill of its own, so the halftone showed through
+   around the label and the textarea. */
+body .heroes-unbound-d10.hu-chassis .pdf-relationship-box {
+    background: var(--hu-panel);
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .form-group input[type="text"],
-body.theme-dark-modern .heroes-unbound-d10 .form-group input[type="number"] {
-    background: #4a4a4a !important;
-    border: 1px solid #555 !important;
-    color: #e0e0e0 !important;
+/* "Group ( 5 individuals)" reads as prose, so it takes the ink colour rather
+   than the muted grey the base sheet gives it. */
+body .heroes-unbound-d10.hu-chassis .pdf-crowd-sheet .pdf-crowd-size-inline,
+body .heroes-unbound-d10.hu-chassis .pdf-crowd-sheet .pdf-crowd-type-select,
+body .heroes-unbound-d10.hu-chassis .pdf-crowd-sheet .pdf-crowd-size-input {
+    color: var(--hu-ink);
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .form-group textarea {
-    background: #3a3a3a !important;
-    border: 1px solid #555 !important;
-    color: #e0e0e0 !important;
+/* Notes is a <details> whose <summary> IS the section title, so it has no
+   .pdf-section padding to sit inside — it relied on the summary's own padding,
+   which the banner rule above replaces. Inset the container instead. */
+body .heroes-unbound-d10.hu-chassis .pdf-notes-section {
+    padding: 10px;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .form-group input::placeholder,
-body.theme-dark-modern .heroes-unbound-d10 .form-group textarea::placeholder {
-    color: #888 !important;
+/* Section banners: skewed, stroked, sitting proud of the panel */
+body .heroes-unbound-d10.hu-chassis .pdf-section-title {
+    font-family: var(--font-display);
+    /* Bangers ships weight 400 only; inheriting the base rule's 700 makes the
+       browser synthesize a fake bold that smears the strokes. */
+    font-weight: 400;
+    font-size: 19px;
+    letter-spacing: 0.6px;
+    color: var(--hu-banner-text, var(--hu-panel));
+    background-image: var(--hu-banner-image);
+    background-color: var(--color-blue);
+    display: inline-block;
+    padding: 1px 14px;
+    transform: skewX(var(--hu-skew));
+    border: var(--hu-chip-border) solid var(--hu-ink);
+    box-shadow: var(--hu-chip-shadow) var(--hu-chip-shadow) var(--hu-shadow-blur) var(--hu-shadow);
+    -webkit-text-stroke: var(--hu-caption-stroke) var(--hu-stroke);
+    paint-order: stroke fill;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .form-group input[type="checkbox"] {
-    accent-color: #60a5fa;
+body .heroes-unbound-d10.hu-chassis .pdf-hero-name {
+    font-family: var(--font-display);
+    color: var(--color-red);
+    -webkit-text-stroke: 1.2px var(--hu-ink);
+    paint-order: stroke fill;
+    letter-spacing: 1px;
 }
 
-body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
-    color: #e0e0e0 !important;
+/* Ink, not red — a chromatic offset reads as a second ring rather than depth,
+   and every other hard shadow on the sheet is ink. */
+body .heroes-unbound-d10.hu-chassis .pdf-portrait {
+    border: var(--hu-panel-border) solid var(--hu-ink);
+    box-shadow: var(--hu-chip-shadow) var(--hu-chip-shadow) var(--hu-shadow-blur) var(--hu-shadow);
+}
+
+/* Value boxes stay Inter and unskewed — legibility is not negotiable.
+   Deliberately EXCLUDES every input the base CSS leaves transparent and
+   borderless: those read as static text on a coloured field (Team Title is
+   white lettering on blue) and a white fill makes them invisible. */
+body .heroes-unbound-d10.hu-chassis input[type="text"]:not(.pdf-team-title):not(.pdf-hero-name):not(.pdf-field-value):not(.pdf-attribute-notes):not(.pdf-crowd-size-input):not(.pdf-relationship-value),
+body .heroes-unbound-d10.hu-chassis input[type="number"]:not(.pdf-crowd-size-input),
+body .heroes-unbound-d10.hu-chassis select {
+    border: var(--hu-chip-border) solid var(--hu-ink);
+    background: var(--hu-field);
+}
+
+body .heroes-unbound-d10.hu-chassis .pdf-add-btn {
+    border: var(--hu-chip-border) solid var(--hu-ink);
+    box-shadow: 2px 2px 0 var(--hu-shadow);
+}
+
+/* --- Editorial refinements (Comic only) ------------------------------- */
+
+/* Column heads were 8px grey Inter, reading as an HTML table label. Oswald is
+   already bundled and is the only condensed face in the system. */
+body .heroes-unbound-d10.hu-chassis .pdf-col-head {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    /* 8px, which also agrees with the Solo/Group rating headers: their rule
+       carries 4 classes to this one's 3 and has always beaten it, leaving
+       those headers a size larger than every other sheet's. */
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    color: var(--hu-ink);
+}
+
+/* Roller buttons borrow the caption banners' geometry so they read as part of
+   the same visual system. Same blue, same size — only the shape changes. */
+body .heroes-unbound-d10.hu-chassis .pdf-roller-button {
+    border: var(--hu-chip-border) solid var(--hu-ink);
+    border-radius: 2px;
+    transform: skewX(var(--hu-skew));
+    box-shadow: var(--hu-chip-shadow) var(--hu-chip-shadow) var(--hu-shadow-blur) var(--hu-shadow);
+}
+
+/* The label counter-skews, or the word leans with the box. Fine on a Bangers
+   caption, wrong on a control you read at a glance. */
+body .heroes-unbound-d10.hu-chassis .pdf-roller-label {
+    display: inline-block;
+    transform: skewX(calc(-1 * var(--hu-skew)));
+}
+
+/* The base :hover swaps in translateY, which would drop the skew entirely. */
+body .heroes-unbound-d10.hu-chassis .pdf-roller-button:hover {
+    transform: skewX(var(--hu-skew)) translateY(-1px);
+}
+
+/* Action Dice stays its own control rather than welding to the Action button —
+   those dice aren't spent only on Action rolls. Cream rather than blue so it
+   reads as a readout, not a fourth button, and so it can't be mistaken for a
+   roll control.
+   The left margin covers what the skew eats: Action's bottom-right corner now
+   leans ~2px right of its box edge and drops a 3px shadow on top of that,
+   swallowing most of the row's 4px gap. */
+body .heroes-unbound-d10.hu-chassis .pdf-action-dice {
+    background: var(--hu-panel);
+    border: var(--hu-chip-border) solid var(--hu-ink);
+    border-radius: 4px;
+    margin-left: 14px;
+}
+
+body .heroes-unbound-d10.hu-chassis .pdf-action-dice label {
+    color: var(--hu-ink);
+}
+
+body .heroes-unbound-d10.hu-chassis .pdf-action-dice input {
+    border: var(--hu-chip-border) solid var(--hu-ink);
+}
+
+/* Aptitude notes: the filled box is Foundry's own input chrome — the base sheet
+   already declares these transparent. An ink underline keeps the affordance
+   without a second rectangle inside the panel. The placeholder stays visible at
+   rest, so nothing here depends on hover. */
+body .heroes-unbound-d10.hu-chassis .pdf-attribute-notes {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--hu-ink) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Roll and readout icons were hardcoded #9ca3af — the last elements on the
+   sheet ignoring the palette, and most obvious as cool grey on Golden Age's
+   warm stock. Ink at reduced opacity follows every theme automatically, needs
+   no per-theme value, and leaves the isometric cube's shape alone. */
+body .heroes-unbound-d10.hu-chassis .pdf-quick-roll,
+body .heroes-unbound-d10.hu-chassis .pdf-mf-roll-icon,
+body .heroes-unbound-d10.hu-chassis .pdf-lm-icon {
+    color: var(--hu-ink);
+    opacity: 0.45;
+}
+
+body .heroes-unbound-d10.hu-chassis .pdf-quick-roll:hover,
+body .heroes-unbound-d10.hu-chassis .pdf-mf-roll-icon:hover {
+    color: var(--color-blue);
+    opacity: 1;
+}
+
+/* The Lifting and Running zebra stripe was a fixed cool grey. Using the paper
+   token means the tint is always the theme's own hue, a shade off the panel.
+   v9.32.4: that holds for every theme whose stock is lighter than its panels —
+   which is all of them except Noir, where the stock IS the black gutter and the
+   panels are light islands on it. There the stripe came out near-black under
+   near-black text. Indirect through --hu-stripe so a palette can break the
+   paper/panel assumption without breaking this row; the fallback keeps every
+   other theme byte-identical. */
+body .heroes-unbound-d10.hu-chassis .pdf-lm-field:nth-child(odd) {
+    background: var(--hu-stripe, var(--hu-paper));
+}
+
+/* Anchoring Statements are textareas, which the chassis input rule skips by
+   design — so they were still wearing Foundry's chrome: a cool grey box, most
+   obvious on Golden Age's warm stock. Same treatment as the Aptitude notes,
+   which also suits the monospace face reading as an authorial caption. */
+body .heroes-unbound-d10.hu-chassis .pdf-statement textarea {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--hu-ink) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Real Name sits among other editable text inside a card that already frames
+   it, so the box was a second frame. An underline reads as a dossier line and
+   matches the Anchoring Statements directly below. */
+body .heroes-unbound-d10.hu-chassis .pdf-field-value {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--hu-ink) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 2px 2px 1px !important;
+}
+
+/* XP is half of a compound readout — "1000 / 13D" — so a box around the first
+   half made it look like a field that happens to sit beside a number. No box
+   and no underline either: an underline beneath one side of an expression
+   reads as a fraction bar. Hierarchy comes from weight instead, which also
+   lets a four-digit total size to content rather than clipping at 36px. */
+body .heroes-unbound-d10.hu-chassis .pdf-xp-input input {
+    /* NOT width: auto — on an <input> that falls back to the browser's default
+       field width (~20 characters), which blows out the row and wraps the
+       label. An explicit ch width fits four digits and stays compact. */
+    width: 4.5ch;
+    min-width: 0;
+    flex: 0 0 auto;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 1px 0 !important;
+    text-align: right;
+    color: var(--hu-ink);
+    -moz-appearance: textfield;
+}
+
+/* No spinner arrows: with no border to contain them they float loose. */
+body .heroes-unbound-d10.hu-chassis .pdf-xp-input input::-webkit-outer-spin-button,
+body .heroes-unbound-d10.hu-chassis .pdf-xp-input input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* The derived half stays quieter, so the pair reads as one value over its
+   ceiling rather than two numbers of equal standing. nowrap keeps "/ 13D"
+   on one line — it broke across two when the row was over-wide. */
+body .heroes-unbound-d10.hu-chassis .pdf-xp-input span {
+    opacity: 0.65;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+/* The label must not wrap; it was only doing so because the field was wide. */
+body .heroes-unbound-d10.hu-chassis .pdf-xp-row .pdf-dice-label {
+    white-space: nowrap;
+}
+
+/* Item sheets (Power, Situation, Quality, Distinction dialogs). The chassis
+   never covered these because every chassis theme so far was light and the base
+   styling suited it. A dark palette needs them, and `inherit` as the var
+   fallback means light themes are untouched. */
+body .heroes-unbound-d10.hu-chassis .sheet-header,
+body .heroes-unbound-d10.hu-chassis .sheet-body {
+    background: var(--hu-panel, transparent);
+    color: var(--hu-text, inherit);
+}
+
+body .heroes-unbound-d10.hu-chassis .form-group label,
+body .heroes-unbound-d10.hu-chassis .checkbox-group label,
+body .heroes-unbound-d10.hu-chassis .sheet-header h1 input {
+    color: var(--hu-text, inherit);
+}
+
+body .heroes-unbound-d10.hu-chassis .form-group input[type="text"],
+body .heroes-unbound-d10.hu-chassis .form-group input[type="number"],
+body .heroes-unbound-d10.hu-chassis .form-group textarea,
+body .heroes-unbound-d10.hu-chassis .form-group select {
+    background: var(--hu-field, transparent);
+    color: var(--hu-text, inherit);
+    border-color: var(--hu-ink, currentColor);
+}
+
+body .heroes-unbound-d10.hu-chassis .form-group input::placeholder,
+body .heroes-unbound-d10.hu-chassis .form-group textarea::placeholder {
+    color: var(--hu-text, inherit);
+    opacity: 0.45;
+}
+
+/* The balance bar hardcodes its own blues and a #fff ground. Tokenised here
+   with inherit fallbacks so light themes keep exactly what they had. */
+body .heroes-unbound-d10.hu-chassis .pdf-balance-bar {
+    background: var(--hu-panel, #fff);
+    border-color: var(--hu-ink, #1e3a5f);
+}
+
+body .heroes-unbound-d10.hu-chassis .pdf-balance-bar .pdf-term-label,
+body .heroes-unbound-d10.hu-chassis .pdf-balance-bar .pdf-balance-op,
+body .heroes-unbound-d10.hu-chassis .pdf-balance-bar .pdf-balance-sum {
+    color: var(--hu-text, inherit);
+}
+
+/* Fatigue and usage boxes read as inked panel squares */
+body .heroes-unbound-d10.hu-chassis .fatigue-box,
+body .heroes-unbound-d10.hu-chassis .use-checkbox {
+    border: var(--hu-chip-border) solid var(--hu-ink);
 }
 
 /* ============================================
@@ -2737,6 +3024,7 @@ body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
 /* Roll type header - Bangers font */
 .hu-chat h3 {
     font-family: 'Bangers', cursive;
+    font-weight: 400;  /* h3 defaults to bold; Bangers has no bold cut */
     font-size: 24px;
     letter-spacing: 1px;
     margin: 0 0 6px 0;
@@ -2767,6 +3055,27 @@ body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
 .hu-chat p strong:first-child {
     display: inline-block;
     margin-top: 4px;
+}
+
+/* Knockback block on an attack card. Set apart from the roll lines above it
+   with a rule and a warm tint, because it is a separate question from the
+   attack count: the distance is stated, the hit is not yet resolved. */
+.hu-chat .hu-kb {
+    margin-top: 8px;
+    padding: 6px 8px;
+    border-top: 1px solid #e5e7eb;
+    background: #fff6e8;
+    border-radius: 0 0 4px 4px;
+}
+.hu-chat .hu-kb strong {
+    color: #b45309;
+}
+.hu-chat .hu-kb-note {
+    display: block;
+    margin-top: 3px;
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: #6b7280;
 }
 
 /* --- Color coding by roll type --- */
@@ -2900,11 +3209,167 @@ body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
 /* ============================================
    Print Styles
    ============================================ */
+
+/* ============================================================
+   v9.16.8 — Manual Current + Fatigue checkboxes + Steppers
+   ============================================================ */
+
+/* Current cell wraps the editable Current input and its stepper. */
+/* Current cell: the chit is full-width and the stepper lives in a reserved
+   lane to its right (padding-right). The stepper is absolutely positioned in
+   that lane, so it never changes the chit's width and the column header stays
+   centered over the CHIT, not the chit+stepper. Steppers are hover-revealed. */
+.heroes-unbound-d10 .pdf-current-cell,
+.heroes-unbound-d10 .pdf-crowd-rating-current-cell {
+    position: relative;
+    display: inline-block;
+    padding-right: 12px; /* reserved lane for the stepper carets */
+}
+.heroes-unbound-d10 .pdf-current-cell .pdf-current,
+.heroes-unbound-d10 .pdf-crowd-rating-current-cell .pdf-current {
+    width: 40px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 11px;
+    border: 1px solid var(--color-gray-light);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    background: var(--color-white);
+    box-sizing: border-box;
+    display: block;
+}
+
+/* +/- stepper: small caret buttons in the reserved lane, screen-only,
+   hover/focus-revealed. Absolutely positioned so they occupy no layout width. */
+.heroes-unbound-d10 .dice-stepper {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 1;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+.heroes-unbound-d10 .pdf-current-cell:hover .dice-stepper,
+.heroes-unbound-d10 .pdf-current-cell:focus-within .dice-stepper,
+.heroes-unbound-d10 .pdf-crowd-rating-current-cell:hover .dice-stepper,
+.heroes-unbound-d10 .pdf-crowd-rating-current-cell:focus-within .dice-stepper {
+    opacity: 1;
+}
+.heroes-unbound-d10 .dice-step {
+    font-size: 9px;
+    color: var(--color-gray);
+    cursor: pointer;
+    height: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1px;
+}
+.heroes-unbound-d10 .dice-step:hover {
+    color: var(--color-primary, #1e88b8);
+}
+
+/* Fatigue checkboxes — a row of small squares sized to the resistance's Max. */
+.heroes-unbound-d10 .pdf-fatigue-boxes {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: nowrap;
+}
+.heroes-unbound-d10 .pdf-fatigue-boxes .fatigue-box {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: #3b82f6;
+    flex: 0 0 auto;
+}
+.heroes-unbound-d10 .pdf-col-head-fatigue {
+    text-align: center;
+}
+
+
+/* Keep the "Cur" column header centered over the chit, not the chit+stepper
+   lane. The current-cell reserves 12px on its right for the stepper; mirror
+   that on the header so both center on the same 40px chit box. */
+.heroes-unbound-d10 .pdf-resistances .pdf-resistance-headrow .pdf-col-head:nth-child(4),
+.heroes-unbound-d10 .pdf-vehicle-sheet .pdf-resistances .pdf-grid-headrow .pdf-col-head:nth-child(4),
+.heroes-unbound-d10 .pdf-base-sheet .pdf-resistances .pdf-grid-headrow .pdf-col-head:nth-child(4) {
+    padding-right: 12px;
+}
+
+
+/* Crowd current-cell: the chit must match the Max chit (38x24). The cell
+   reserves a 12px lane on the right for the stepper (absolute-positioned),
+   so the chit stays 38px and the header centers over it. */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-current-cell {
+    padding-right: 12px;
+}
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-current-cell .pdf-current {
+    width: 38px !important;
+    height: 24px !important;
+    box-sizing: border-box !important;
+    text-align: center;
+    font-weight: 600;
+    font-size: 11px;
+    line-height: 1;
+    border: 1px solid #fcd34d !important;
+    border-radius: var(--radius-sm);
+    padding: 3px 4px;
+    background: #fef3c7 !important;
+    display: block;
+}
+
 @media print {
-    /* Page setup - eliminate default margins that can cause artifacts */
+    /* Page setup - tight margins so the full sheet (incl. the bottom
+       balance bar) fits on the page without being clipped. */
     @page {
-        margin: 0.25in;
+        margin: 0.1in;
         size: auto;
+    }
+
+    /* Reclaim vertical space in print so the bottom balance bar fits:
+       tighten the header-to-anchoring gap (it ran wider than the inter-
+       section gaps) and trim the anchoring block's own padding. */
+    .heroes-unbound-d10 .pdf-header {
+        margin-bottom: 4px !important;
+    }
+    .heroes-unbound-d10 .pdf-anchoring {
+        padding: 5px 12px !important;
+        margin-bottom: 5px !important;
+    }
+    .heroes-unbound-d10 .pdf-anchoring .pdf-section-title {
+        margin-bottom: 3px !important;
+    }
+
+    /* Crowd sheet: the roller row (Attack/Defense/Action) is hidden in print,
+       but the sheet root is a flex column with `gap: 8px` between every child.
+       On screen the gap reads fine; in print, with everything else compressed
+       under the 0.95 scale and the roller row removed, the header-to-Qualities
+       gap looks oversized. Tighten the crowd root gap for print so the main
+       content sits as close to the header as it does on screen. */
+    .heroes-unbound-d10 .pdf-crowd-sheet {
+        gap: 4px !important;
+    }
+
+    /* Crowd header prints tighter: on screen the header's three columns
+       stretch to match the 138px portrait, which (under the print scale)
+       leaves a tall whitespace band between the name box and Qualities. In
+       print, let the columns size to their own content and don't stretch the
+       header to the portrait, so Qualities sits snug below the name box. */
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-header {
+        align-items: start !important;
+    }
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-header-left,
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-header-right {
+        align-self: start !important;
+    }
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-name-box.pdf-compact,
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-relationship-box {
+        flex: 0 0 auto !important;
     }
     
     /* Reset everything for printing */
@@ -2921,6 +3386,10 @@ body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
     .window-app {
         position: static !important;
         width: 100% !important;
+        max-width: none !important;
+        left: 0 !important;
+        right: 0 !important;
+        top: 0 !important;
         height: auto !important;
         max-height: none !important;
         margin: 0 !important;
@@ -2929,17 +3398,21 @@ body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
         box-shadow: none !important;
         background: white !important;
         overflow: visible !important;
+        transform: none !important;
     }
     
     .window-app .window-content {
         position: static !important;
         width: 100% !important;
+        max-width: none !important;
+        left: 0 !important;
         height: auto !important;
         max-height: none !important;
         margin: 0 !important;
         padding: 0 !important;
         overflow: visible !important;
         background: white !important;
+        transform: none !important;
     }
     
     /* Hide interactive elements */
@@ -2949,23 +3422,59 @@ body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
     .heroes-unbound-d10 .pdf-item-drag,
     .heroes-unbound-d10 .pdf-quick-roll,
     .heroes-unbound-d10 .pdf-quick-roll-spacer,
+    .heroes-unbound-d10 .pdf-mf-roll-icon,
     .heroes-unbound-d10 .pdf-print-btn,
     .heroes-unbound-d10 .pdf-edit-toggle,
     .heroes-unbound-d10 .pdf-notes-section {
         display: none !important;
     }
+
+    /* In print the edit/delete controls are hidden, so the top-level power
+       chip shifts to the right edge. Match the sub-power chips to that new
+       position (drop the on-screen controls-footprint margin). */
+    .heroes-unbound-d10 .pdf-mf-chip {
+        margin-right: 0 !important;
+    }
+
+    /* Balance bar prints with its tints intact (browsers strip
+       backgrounds unless told to keep them). */
+    .heroes-unbound-d10 .pdf-balance-bar,
+    .heroes-unbound-d10 .pdf-balance-bar * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .heroes-unbound-d10 .pdf-balance-bar {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        margin-top: 6px !important;
+        margin-bottom: 0 !important;
+    }
     
     /* Sheet sizing - allow multi-page */
     .heroes-unbound-d10.sheet {
         position: static !important;
-        width: 100% !important;
+        width: 8in !important;
         height: auto !important;
         max-height: none !important;
         min-width: auto !important;
         max-width: 8in !important;
-        margin: 0 auto !important;
-        padding: 0.25in !important;
+        padding: 0.1in 0.15in !important;
         box-shadow: none !important;
+        /* Scale the whole sheet down slightly so the fully-populated sheet —
+           including the bottom balance bar — fits on one page. We use
+           `transform: scale()` rather than `zoom` because zoom scales from the
+           top-LEFT origin, which pulled the content badly off-center.
+
+           Centering: a transformed element still occupies its PRE-scale size
+           in layout, so `margin: 0 auto` centers the full 8in footprint while
+           the paint shrinks to 7.6in inside it — visually fine and symmetric
+           ONLY if the transform-origin is horizontally centered. We set
+           `transform-origin: top center` so the 0.4in of shrink is removed
+           evenly (0.2in from each side), leaving the painted sheet centered
+           within its auto-centered footprint. No negative margins needed. */
+        margin: 0 auto !important;
+        transform: scale(0.95) !important;
+        transform-origin: top center !important;
         border: none !important;
         overflow: visible !important;
     }
@@ -3068,10 +3577,112 @@ body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
         max-height: none !important;
         overflow: visible !important;
     }
+
+    /* Base/Vehicle: in print, the form is a flexcol with the balance bar as
+       its last child. If the main content is allowed to grow (`flex: 1`) or
+       the form keeps a tall height, the bar is shoved to the bottom of the
+       page instead of sitting snug under the last section. Force natural
+       height + no-grow so the bar follows the content immediately. */
+    .heroes-unbound-d10 .pdf-base-sheet,
+    .heroes-unbound-d10 .pdf-vehicle-sheet {
+        height: auto !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+    }
+    .heroes-unbound-d10 .pdf-base-sheet .pdf-main-content.pdf-single-column,
+    .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-main-content-wrapper {
+        flex: 0 0 auto !important;
+        overflow: visible !important;
+        height: auto !important;
+    }
+    /* The balance bar is the form's last flex child. If the form ends up
+       taller than its content in print, a non-zero flex-grow (or the form's
+       leftover space) stretches the bar into a tall empty block. Pin it to its
+       own content height and forbid growth so it stays a slim strip. */
+    .heroes-unbound-d10 .pdf-base-sheet .pdf-balance-bar,
+    .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-balance-bar {
+        flex: 0 0 auto !important;
+        height: auto !important;
+        align-self: stretch !important;
+        align-items: center !important;
+    }
+    .heroes-unbound-d10 .pdf-base-sheet .pdf-balance-bar .pdf-balance-ledger,
+    .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-balance-bar .pdf-balance-ledger {
+        align-items: center !important;
+    }
     
-    /* Hide resistance max values (only show current) */
-    .heroes-unbound-d10 input[name*="resistances."][name$=".max"] {
+    /* Resistances print rule (v9.16.8): Max and Current both print their
+       values as clean outlined boxes (Current is now a real tracked value the
+       player pens over during in-person play, not a blank fill-in). The
+       Fatigue checkboxes print as empty outlined squares to tick by hand.
+       Steppers are screen-only and hidden in print. */
+    .heroes-unbound-d10 .dice-stepper {
         display: none !important;
+    }
+    .heroes-unbound-d10 .pdf-resistances .pdf-attribute-value,
+    .heroes-unbound-d10 .pdf-resistances .pdf-current {
+        background: #fff !important;
+        border: 1px solid #000 !important;
+        color: #000 !important;
+    }
+    /* Fatigue checkboxes: force a visible empty square in print regardless of
+       browser checkbox rendering. */
+    .heroes-unbound-d10 .pdf-fatigue-boxes .fatigue-box {
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        width: 11px !important;
+        height: 11px !important;
+        border: 1px solid #000 !important;
+        background: #fff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    /* Crowd RATING row print rules — mirror the hero Resistances behavior:
+       print MAX as plain text (no box), leave Damage and Current as empty
+       outlined boxes for players/GMs to fill during play.
+
+       Alignment: in print the quick-roll d20 (grid column 2) is hidden with
+       `display:none`, which in a CSS grid removes the item and shifts the
+       remaining cells left — so the Max/Dmg/Cur inputs no longer sit under
+       their Max/Dmg/Cur headers. Fix by regridding BOTH the headrow and the
+       rating row to the same 4-track layout (label | max | dmg | cur) and
+       dropping the headrow's now-orphaned icon spacer. */
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-icon-spacer {
+        display: none !important;
+    }
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-headrow,
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-row {
+        display: grid !important;
+        grid-template-columns: 52px 44px 44px !important;
+        gap: 6px !important;
+        align-items: center !important;
+    }
+    /* MAX prints as plain text — no box. */
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-max {
+        width: 40px !important;
+        height: 24px !important;
+        box-sizing: border-box !important;
+        padding: 3px 4px !important;
+        border: none !important;
+        background: transparent !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    /* CURRENT prints as an outlined box showing its value. */
+    .heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-current-cell .pdf-current {
+        width: 40px !important;
+        height: 24px !important;
+        box-sizing: border-box !important;
+        padding: 3px 4px !important;
+        border: 1px solid #000 !important;
+        background: #fff !important;
+        border-radius: var(--radius-sm) !important;
+        color: #000 !important;
+        text-align: center !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
     
     /* ==========================================
@@ -3126,44 +3737,143 @@ body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
         font-size: 11px !important;
     }
     
-    /* COMPACT APTITUDES/RESISTANCES - horizontal row */
+    /* ==========================================
+       APTITUDES / RESISTANCES — ALIGNED VERTICAL ROWS (PRINT)
+       Header row and data rows share the SAME grid template so the
+       column headers sit directly above their values.
+       ========================================== */
     .heroes-unbound-d10 .pdf-aptitudes,
     .heroes-unbound-d10 .pdf-resistances {
         display: block !important;
     }
-    
-    /* Make attribute rows display horizontally */
-    .heroes-unbound-d10 .pdf-aptitudes .pdf-attribute-row,
-    .heroes-unbound-d10 .pdf-resistances .pdf-attribute-row {
-        display: inline-flex !important;
-        flex-direction: column-reverse !important;
-        align-items: center !important;
-        width: 23% !important;
-        padding: 2px !important;
-        border-bottom: none !important;
+
+    /* In print, the quick-roll die icon is hidden, so drop it from the
+       grid entirely and let name + value(s) line up. */
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-quick-roll,
+    .heroes-unbound-d10 .pdf-resistances .pdf-quick-roll {
+        display: none !important;
     }
-    
-    /* Label below value */
+
+    /* --- Aptitudes: NAME | VALUE | NOTES --- */
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-attribute-row {
+        display: grid !important;
+        grid-template-columns: 80px 34px 1fr !important;
+        gap: 6px !important;
+        align-items: center !important;
+        width: 100% !important;
+        padding: 2px 0 !important;
+        border-bottom: 1px solid #ccc !important;
+    }
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-aptitude-headrow {
+        border-bottom: 1px solid #000 !important;
+    }
+    /* Drop the empty leading spacer cell from the header so the head
+       labels line up with the data columns, not an extra column. */
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-aptitude-headrow .pdf-res-spacer {
+        display: none !important;
+    }
+    /* Vehicle/Base aptitudes use .pdf-grid-headrow + .pdf-grid-head-spacer
+       (the quick-roll slot). In print the data-row quick-roll is dropped and
+       the row regrids to NAME | VALUE | NOTES, so the header must drop its
+       spacer too and adopt the same 3-column grid, or the Value/Notes labels
+       sit over the wrong columns. */
+    .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-aptitudes .pdf-grid-head-spacer,
+    .heroes-unbound-d10 .pdf-base-sheet .pdf-aptitudes .pdf-grid-head-spacer {
+        display: none !important;
+    }
+    .heroes-unbound-d10 .pdf-vehicle-sheet .pdf-aptitudes .pdf-grid-headrow,
+    .heroes-unbound-d10 .pdf-base-sheet .pdf-aptitudes .pdf-grid-headrow {
+        display: grid !important;
+        grid-template-columns: 80px 34px 1fr !important;
+        gap: 6px !important;
+        align-items: end !important;
+        width: 100% !important;
+    }
+    /* Notes header sits over the right-hand notes area */
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-col-head-notes {
+        display: block !important;
+        text-align: left !important;
+        padding-left: 2px !important;
+    }
+    /* Bring the notes field back as the right-hand fill-in area
+       (no underline — the light grey row dividers are enough). */
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-attribute-notes {
+        display: block !important;
+        border: none !important;
+        background: transparent !important;
+        width: 100% !important;
+        height: 14px !important;
+        font-size: 9px !important;
+        box-sizing: border-box !important;
+    }
+
+    /* --- Resistances: NAME | MAX | DMG | FAT | CUR | NOTES --- */
+    .heroes-unbound-d10 .pdf-resistances .pdf-attribute-row {
+        display: grid !important;
+        grid-template-columns: 80px 30px 30px 30px 30px 1fr !important;
+        gap: 4px !important;
+        align-items: center !important;
+        width: 100% !important;
+        padding: 2px 0 !important;
+        border-bottom: 1px solid #ccc !important;
+    }
+    /* Show the print-only Notes header over the right-hand area */
+    .heroes-unbound-d10 .pdf-resistances .pdf-res-notes-head {
+        display: block !important;
+        text-align: left !important;
+        padding-left: 2px !important;
+    }
+    /* Trailing notes column on each resistance row — empty fill-in space.
+       No underline; the light grey row dividers do the visual separating. */
+    .heroes-unbound-d10 .pdf-resistances .pdf-attribute-row:not(.pdf-resistance-headrow)::after {
+        content: "" !important;
+        display: block !important;
+        visibility: visible !important;
+        height: 14px !important;
+        align-self: center !important;
+    }
+    .heroes-unbound-d10 .pdf-resistances .pdf-resistance-headrow {
+        border-bottom: 1px solid #000 !important;
+    }
+    .heroes-unbound-d10 .pdf-resistances .pdf-resistance-headrow .pdf-res-spacer {
+        display: none !important;
+    }
+
+    /* Header label cells: centered above their value columns. The first
+       (empty) name cell stays left so the row label column aligns. */
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-col-head,
+    .heroes-unbound-d10 .pdf-resistances .pdf-col-head {
+        font-size: 7px !important;
+        font-weight: 700 !important;
+        text-align: center !important;
+        text-transform: uppercase !important;
+    }
+
+    /* Row label */
     .heroes-unbound-d10 .pdf-aptitudes .pdf-attribute-name,
     .heroes-unbound-d10 .pdf-resistances .pdf-attribute-name {
-        font-size: 8px !important;
-        margin-top: 2px !important;
+        font-size: 9px !important;
+        text-align: left !important;
+        margin: 0 !important;
     }
-    
-    /* Condensed attribute rows */
+
+    /* Value cells sit centered in their grid columns */
+    .heroes-unbound-d10 .pdf-aptitudes .pdf-attribute-value,
+    .heroes-unbound-d10 .pdf-resistances .pdf-attribute-value {
+        width: 100% !important;
+        height: 16px !important;
+        font-size: 9px !important;
+        padding: 1px 2px !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Other (non-apt/res) attribute rows keep the old condensed treatment */
     .heroes-unbound-d10 .pdf-attribute-row {
         padding: 2px 0 !important;
         font-size: 10px !important;
     }
-    
     .heroes-unbound-d10 .pdf-attribute-row label {
         font-size: 9px !important;
-    }
-    
-    .heroes-unbound-d10 .pdf-attribute-value {
-        width: 28px !important;
-        height: 18px !important;
-        font-size: 10px !important;
     }
     
     /* Hide attribute notes in print */
@@ -3381,4 +4091,205 @@ body.theme-dark-modern .heroes-unbound-d10 .checkbox-group label {
         position: absolute !important;
         left: -9999px !important;
     }
+}
+
+/* ============================================ */
+/* Resistance Damage/Fatigue tracking (v9.15)   */
+/* MAX / DAMAGE / FATIGUE / CURRENT model        */
+/* ============================================ */
+
+/* Detailed Resistances tab: four value columns */
+.heroes-unbound-d10 .resistances-tab .res-columns {
+    display: grid;
+    grid-template-columns: repeat(4, 52px);
+    gap: 6px;
+}
+.heroes-unbound-d10 .resistances-tab .res-values {
+    display: grid;
+    grid-template-columns: repeat(4, 52px);
+    gap: 6px;
+    align-items: center;
+}
+.heroes-unbound-d10 .resistances-tab .res-values input,
+.heroes-unbound-d10 .resistances-tab .res-values .attribute-current-derived {
+    width: 52px;
+    box-sizing: border-box;
+    text-align: center;
+}
+/* Derived CURRENT cell — read-only, visually distinct */
+.heroes-unbound-d10 .attribute-current-derived,
+.heroes-unbound-d10 .pdf-current-derived {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: var(--radius-sm, 4px);
+    padding: 3px 6px;
+    font-weight: 700;
+    font-size: 11px;
+    color: #92400e;
+    cursor: default;
+}
+/* Damage / Fatigue number inputs: tidy, no spinners crowding */
+.heroes-unbound-d10 .attribute-damage,
+.heroes-unbound-d10 .attribute-fatigue,
+.heroes-unbound-d10 .pdf-damage,
+.heroes-unbound-d10 .pdf-fatigue {
+    text-align: center;
+}
+.heroes-unbound-d10 .pdf-damage { background: #fee2e2; border-color: #fca5a5; }
+.heroes-unbound-d10 .pdf-fatigue { background: #dbeafe; border-color: #93c5fd; }
+.heroes-unbound-d10 .resistances-tab .attribute-damage { background: #fee2e2; border-color: #fca5a5; }
+.heroes-unbound-d10 .resistances-tab .attribute-fatigue { background: #dbeafe; border-color: #93c5fd; }
+
+/* Vehicle / Base compact rows: 4 cells in the values group */
+.heroes-unbound-d10 .pdf-vehicle-sheet .res-values-vehicle,
+.heroes-unbound-d10 .pdf-base-sheet .res-values-vehicle {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+    gap: 3px;
+    align-items: center;
+}
+.heroes-unbound-d10 .pdf-vehicle-sheet .res-values-vehicle input,
+.heroes-unbound-d10 .pdf-base-sheet .res-values-vehicle input,
+.heroes-unbound-d10 .pdf-vehicle-sheet .res-values-vehicle .pdf-current-derived,
+.heroes-unbound-d10 .pdf-base-sheet .res-values-vehicle .pdf-current-derived {
+    width: 44px;
+    box-sizing: border-box;
+}
+
+/* Hide number-input spinners for a cleaner card look */
+.heroes-unbound-d10 .attribute-damage::-webkit-outer-spin-button,
+.heroes-unbound-d10 .attribute-damage::-webkit-inner-spin-button,
+.heroes-unbound-d10 .attribute-fatigue::-webkit-outer-spin-button,
+.heroes-unbound-d10 .attribute-fatigue::-webkit-inner-spin-button,
+.heroes-unbound-d10 .pdf-damage::-webkit-outer-spin-button,
+.heroes-unbound-d10 .pdf-damage::-webkit-inner-spin-button,
+.heroes-unbound-d10 .pdf-fatigue::-webkit-outer-spin-button,
+.heroes-unbound-d10 .pdf-fatigue::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.heroes-unbound-d10 .attribute-damage,
+.heroes-unbound-d10 .attribute-fatigue,
+.heroes-unbound-d10 .pdf-damage,
+.heroes-unbound-d10 .pdf-fatigue {
+    -moz-appearance: textfield;
+}
+
+/* Print: show derived current as plain text */
+@media print {
+    .heroes-unbound-d10 .attribute-current-derived,
+    .heroes-unbound-d10 .pdf-current-derived {
+        background: transparent !important;
+        border: none !important;
+    }
+}
+
+/* Vehicle / Base use Max / Damage / Current only (no Fatigue) */
+.heroes-unbound-d10 .pdf-vehicle-sheet .res-values-3col,
+.heroes-unbound-d10 .pdf-base-sheet .res-values-3col {
+    grid-template-columns: repeat(3, 48px);
+}
+.heroes-unbound-d10 .pdf-vehicle-sheet .res-values-3col input,
+.heroes-unbound-d10 .pdf-base-sheet .res-values-3col input,
+.heroes-unbound-d10 .pdf-vehicle-sheet .res-values-3col .pdf-current-derived,
+.heroes-unbound-d10 .pdf-base-sheet .res-values-3col .pdf-current-derived {
+    width: 48px;
+}
+
+/* Front-page Resistances card: Max / Damage / Fatigue / Current */
+.heroes-unbound-d10 .pdf-resistances .pdf-attribute-value {
+    width: 42px;
+    box-sizing: border-box;
+    padding: 3px 2px;
+}
+.heroes-unbound-d10 .pdf-resistances .pdf-current-derived {
+    width: 42px;
+    box-sizing: border-box;
+}
+
+/* Crowd rating: Max / Damage / Current with top header row */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-headrow {
+    display: grid;
+    grid-template-columns: 52px 18px 38px 50px;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+/* Center the "Cur" header over the 38px chit, accounting for the 12px stepper lane. */
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-headrow .pdf-col-head:last-child {
+    padding-right: 12px;
+}
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-headrow .pdf-col-head {
+    text-align: center;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--color-gray);
+}
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-damage {
+    width: 38px !important;
+    height: 24px !important;
+    text-align: center;
+    font-weight: 600;
+    font-size: 11px;
+    line-height: 1;
+    border: 1px solid #fca5a5;
+    border-radius: var(--radius-sm);
+    padding: 3px 4px;
+    background: #fee2e2;
+    box-sizing: border-box;
+}
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-damage::-webkit-outer-spin-button,
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-damage::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+}
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-damage { -moz-appearance: textfield; }
+.heroes-unbound-d10 .pdf-crowd-sheet .pdf-crowd-rating-value.pdf-current-derived {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #92400e;
+    cursor: default;
+}
+
+/* ============================================================
+   v9.16.14 — Draw-mode Panel Initiative tracker controls
+   ============================================================ */
+.heroes-unbound-d10 .hu-order-hidden,
+#combat .hu-order-hidden,
+.combat-tracker .hu-order-hidden {
+    font-weight: 700;
+    opacity: 0.7;
+}
+.hu-seize-btn,
+.hu-hold-btn {
+    cursor: pointer;
+    margin-right: 4px;
+    font-size: 12px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+}
+.hu-seize-btn {
+    color: #f5c518;
+    text-shadow: 0 0 3px rgba(245,197,24,0.6);
+}
+.hu-seize-btn:hover { color: #ffe066; }
+.hu-hold-btn { color: #6aa9e9; }
+.hu-hold-btn:hover { color: #9cc6f2; }
+.hu-holding {
+    outline: 1px dashed rgba(106,169,233,0.8);
+    outline-offset: -1px;
+}
+.hu-holding::after {
+    content: "HOLDING";
+    font-size: 8px;
+    font-weight: 700;
+    color: #6aa9e9;
+    margin-left: 4px;
+    letter-spacing: 0.5px;
 }

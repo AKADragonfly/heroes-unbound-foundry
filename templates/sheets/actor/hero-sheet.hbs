@@ -9,7 +9,7 @@
             <div class="pdf-name-box">
                 <input class="pdf-hero-name" type="text" name="name" value="{{actor.name}}" placeholder="HERO NAME">
                 <div class="pdf-field-row">
-                    <span class="pdf-field-label">REAL NAME</span>
+                    <span class="pdf-field-label">REAL NAME:</span>
                     <input class="pdf-field-value" type="text" name="system.realName" value="{{system.realName}}" placeholder="">
                 </div>
                 <div class="pdf-hero-villain-row">
@@ -38,18 +38,19 @@
             </div>
             <div class="pdf-dice-box">
                 <div class="pdf-dice-row">
-                    <span class="pdf-dice-label">CREATION DICE POOL</span>
-                    <span class="pdf-dice-value">{{system.creationPool.total}}D</span>
+                    <span class="pdf-dice-label">CREATION DICE POOL:</span>
+                    <span class="pdf-dice-value">{{balanceLedger.creationPool}}D</span>
                 </div>
                 <div class="pdf-dice-row pdf-xp-row">
-                    <span class="pdf-dice-label">XP / ADVANCEMENT POOL</span>
+                    <span class="pdf-dice-label">XP / ADVANCEMENT POOL:</span>
                     <div class="pdf-xp-input">
-                        <input type="number" name="system.experience.value" value="{{system.experience.value}}" min="0" title="Experience Points">
-                        <span>/ {{system.advancement.value}}D</span>
+                        <input type="number" name="system.experience.value" value="{{#if system.experience.value}}{{system.experience.value}}{{else}}0{{/if}}" min="0" title="Experience Points">
+                        <span>/ {{balanceLedger.advancement}}D</span>
                     </div>
                 </div>
-                <div class="pdf-dice-row budget {{budgetStatus.type}}">
-                    <span class="pdf-dice-label">{{budgetStatus.message}}</span>
+                <div class="pdf-dice-row pdf-total-row">
+                    <span class="pdf-dice-label">TOTAL DICE:</span>
+                    <span class="pdf-dice-value pdf-total-value">{{balanceLedger.totalDice}}D</span>
                 </div>
             </div>
         </div>
@@ -57,9 +58,9 @@
     
     {{!-- Roller Buttons --}}
     <div class="pdf-roller-row">
-        <button type="button" class="pdf-roller-button" data-action="rollAttack">Attack</button>
-        <button type="button" class="pdf-roller-button" data-action="rollDefense">Defense</button>
-        <button type="button" class="pdf-roller-button" data-action="rollAction">Action</button>
+        <button type="button" class="pdf-roller-button" data-action="rollAttack"><span class="pdf-roller-label">Attack</span></button>
+        <button type="button" class="pdf-roller-button" data-action="rollDefense"><span class="pdf-roller-label">Defense</span></button>
+        <button type="button" class="pdf-roller-button" data-action="rollAction"><span class="pdf-roller-label">Action</span></button>
         <div class="pdf-action-dice">
             <label>Action Dice:</label>
             <input type="text" name="system.actionDice.value" value="{{system.actionDice.value}}">
@@ -84,11 +85,17 @@
         {{!-- Aptitudes --}}
         <div class="pdf-section pdf-aptitudes">
             <div class="pdf-section-title">Aptitudes</div>
+            <div class="pdf-attribute-row pdf-aptitude-headrow">
+                <span class="pdf-attribute-name"></span>
+                <span class="pdf-res-spacer"></span>
+                <span class="pdf-col-head">Value</span>
+                <span class="pdf-col-head pdf-col-head-notes">Notes</span>
+            </div>
             {{#each system.aptitudes as |apt key|}}
             <div class="pdf-attribute-row">
                 <span class="pdf-attribute-name">{{uppercase key}}</span>
                 <a class="pdf-quick-roll" data-action="quickRoll" data-source="aptitude" data-key="{{key}}" data-value="{{apt.max}}" title="Quick Roll {{uppercase key}}">
-                    <i class="fas fa-dice-d20"></i>
+                    <i class="fas {{dieIcon}}"></i>
                 </a>
                 <input type="text" class="pdf-attribute-value" 
                        name="system.aptitudes.{{key}}.max" 
@@ -104,27 +111,51 @@
 
         {{!-- Resistances --}}
         <div class="pdf-section pdf-resistances">
-            <div class="pdf-section-title">Resistances</div>
+            <div class="pdf-section-header">
+                <div class="pdf-section-title">Resistances</div>
+                {{#if anyFatigue}}
+                <a class="pdf-add-btn pdf-clear-fatigue" data-action="clearFatigue" title="End of scene: clear all Fatigue and restore those dice">
+                    <i class="fas fa-bed"></i>
+                </a>
+                {{/if}}
+            </div>
+            <div class="pdf-attribute-row pdf-resistance-headrow">
+                <span class="pdf-attribute-name"></span>
+                <span class="pdf-res-spacer"></span>
+                <span class="pdf-col-head">Max</span>
+                <span class="pdf-col-head">Cur</span>
+                <span class="pdf-col-head pdf-col-head-fatigue">Fatigue</span>
+            </div>
             {{#each system.resistances as |res key|}}
             <div class="pdf-attribute-row">
                 <span class="pdf-attribute-name">{{uppercase key}}</span>
                 <a class="pdf-quick-roll" data-action="quickRoll" data-source="resistance" data-key="{{key}}" data-value="{{res.current}}" title="Quick Roll {{uppercase key}}">
-                    <i class="fas fa-dice-d20"></i>
+                    <i class="fas {{dieIcon}}"></i>
                 </a>
-                <input type="text" class="pdf-attribute-value pdf-current" 
-                       name="system.resistances.{{key}}.current" 
-                       value="{{res.current}}" 
-                       data-dtype="String"
-                       title="Current">
-                <input type="text" class="pdf-attribute-value" 
-                       name="system.resistances.{{key}}.max" 
-                       value="{{res.max}}" 
+                <input type="text" class="pdf-attribute-value"
+                       name="system.resistances.{{key}}.max"
+                       value="{{res.max}}"
                        data-dtype="String"
                        title="Max">
-                <input type="text" class="pdf-attribute-notes" 
-                       name="system.resistances.{{key}}.notes" 
-                       value="{{res.notes}}" 
-                       placeholder="">
+                <span class="pdf-current-cell">
+                    <input type="text" class="pdf-attribute-value pdf-current"
+                           name="system.resistances.{{key}}.current"
+                           value="{{res.current}}"
+                           data-dtype="String"
+                           title="Current">
+                    <span class="dice-stepper" aria-hidden="true">
+                        <a class="dice-step" data-field="system.resistances.{{key}}.current" data-dir="up" title="+1D"><i class="fas fa-caret-up"></i></a>
+                        <a class="dice-step" data-field="system.resistances.{{key}}.current" data-dir="down" title="-1D"><i class="fas fa-caret-down"></i></a>
+                    </span>
+                </span>
+                <span class="pdf-fatigue-boxes" title="Fatigue (recoverable with rest)">
+                    {{#each res.fatigueBoxes}}
+                    <input type="checkbox" class="fatigue-box"
+                           data-key="{{key}}"
+                           data-index="{{@index}}"
+                           {{#if this}}checked{{/if}}>
+                    {{/each}}
+                </span>
             </div>
             {{/each}}
         </div>
@@ -199,7 +230,7 @@
                             {{/if}}
                             {{#if this.system.rating}}
                             <a class="pdf-quick-roll" data-action="quickRoll" data-source="power" data-key="{{this.name}}" data-value="{{this.system.rating}}" title="Quick Roll {{this.name}}">
-                                <i class="fas fa-dice-d20"></i>
+                                <i class="fas {{dieIcon}}"></i>
                             </a>
                             <span class="pdf-item-rating">{{this.system.rating}}</span>
                             {{/if}}
@@ -275,6 +306,40 @@
         <summary class="pdf-section-title">Notes</summary>
         <textarea name="system.notes" rows="6" placeholder="Additional notes...">{{system.notes}}</textarea>
     </details>
+
+    {{!-- Balance Bar (Build ledger | Situations ledger) --}}
+    <div class="pdf-balance-bar {{#if balanceLedger.balanced}}is-balanced{{else}}is-unbalanced{{/if}}">
+        <div class="pdf-balance-ledger pdf-balance-build {{#unless balanceLedger.buildBalanced}}ledger-off{{/unless}}">
+            <span class="pdf-balance-eq">
+                <span class="pdf-balance-term"><span class="pdf-term-label">Aptitudes</span><span class="pdf-term-value">{{balanceLedger.build.aptitudes}}D</span></span>
+                <span class="pdf-balance-op">+</span>
+                <span class="pdf-balance-term"><span class="pdf-term-label">Resistances</span><span class="pdf-term-value">{{balanceLedger.build.resistances}}D</span></span>
+                <span class="pdf-balance-op">+</span>
+                <span class="pdf-balance-term"><span class="pdf-term-label">Distinctions</span><span class="pdf-term-value">{{balanceLedger.build.distinctions}}D</span></span>
+                <span class="pdf-balance-op">+</span>
+                <span class="pdf-balance-term"><span class="pdf-term-label">Powers</span><span class="pdf-term-value">{{balanceLedger.build.powers}}D</span></span>
+                <span class="pdf-balance-op">=</span>
+                <span class="pdf-balance-term pdf-balance-total-term"><span class="pdf-term-label">Total</span><span class="pdf-term-value pdf-balance-sum">{{balanceLedger.build.sum}}D</span></span>
+            </span>
+        </div>
+        <div class="pdf-balance-divider"></div>
+        <div class="pdf-balance-ledger pdf-balance-situations {{#unless balanceLedger.situationsBalanced}}ledger-off{{/unless}}">
+            <span class="pdf-balance-eq">
+                <span class="pdf-balance-term"><span class="pdf-term-label">Situations</span><span class="pdf-term-value">{{balanceLedger.situations.situations}}D</span></span>
+                <span class="pdf-balance-op">+</span>
+                <span class="pdf-balance-term"><span class="pdf-term-label">ADVANCEMENT</span><span class="pdf-term-value">{{balanceLedger.situations.xp}}D</span></span>
+                <span class="pdf-balance-op">=</span>
+                <span class="pdf-balance-term pdf-balance-total-term"><span class="pdf-term-label">Total</span><span class="pdf-term-value pdf-balance-sum">{{balanceLedger.situations.sum}}D</span></span>
+            </span>
+        </div>
+        <div class="pdf-balance-status">
+            {{#if balanceLedger.balanced}}
+                <span class="pdf-balance-flag balanced" title="Both ledgers equal Total Dice ({{balanceLedger.totalDice}}D)">&#10003; Balanced ({{balanceLedger.totalDice}}D)</span>
+            {{else}}
+                <span class="pdf-balance-flag unbalanced" title="Target Total Dice = {{balanceLedger.totalDice}}D">&#10007; Off &mdash; target {{balanceLedger.totalDice}}D</span>
+            {{/if}}
+        </div>
+    </div>
 
     {{!-- Print Button --}}
     <a class="pdf-print-btn" data-action="printSheet" title="Export to PDF">

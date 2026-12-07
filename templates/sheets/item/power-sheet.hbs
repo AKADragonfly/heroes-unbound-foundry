@@ -1,7 +1,7 @@
 <form class="{{cssClass}}" autocomplete="off">
     <header class="sheet-header">
         <h1>
-            <input name="name" type="text" value="{{item.name}}" placeholder="**Power Name** (Power Type)"/>
+            <input name="name" type="text" value="{{item.name}}" placeholder="Power Name (Power Type)"/>
         </h1>
     </header>
 
@@ -17,8 +17,50 @@
         </div>
 
         <div class="form-group">
+            <label class="checkbox">
+                <input type="checkbox" name="system.hasUses" {{#if system.hasUses}}checked{{/if}}/>
+                Show rating checkboxes on sheet (e.g. Super Speed)
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label class="checkbox">
+                <input type="checkbox" name="system.knockback" {{#if system.knockback}}checked{{/if}}/>
+                Kinetic &mdash; generates KB
+            </label>
+        </div>
+
+        <div class="form-group hu-kb-enhanced">
+            <label>Enhanced KB:</label>
+            <input type="number" name="system.knockbackEnhanced" value="{{system.knockbackEnhanced}}"
+                   min="0" max="10" step="1" placeholder="0"
+                   title="Dice in the Enhanced Knockback Advantage. Each die doubles the distance."/>
+        </div>
+
+        <div class="form-group">
             <label>Description:</label>
-            <textarea name="system.description" rows="10" placeholder="Formatting: *italic* | **bold** | ***bold-italic*** | &amp;nbsp; for spaces | Enter for new lines">{{system.description}}</textarea>
+            <textarea name="system.description" rows="10" placeholder="Type the description here. See the formatting guide below.">{{system.description}}</textarea>
+        </div>
+
+        <div class="hu-format-help hu-format-help-2col">
+            <div class="hu-format-col">
+                <div class="hu-format-help-title">Formatting guide</div>
+                <ul class="hu-format-help-list">
+                    <li><code>*italic*</code>, <code>**bold**</code>, <code>***bold italic***</code></li>
+                    <li><code>&amp;nbsp;</code> &rarr; a non-breaking space (for manual spacing)</li>
+                    <li>Press <strong>Enter</strong> for a new line</li>
+                </ul>
+            </div>
+            <div class="hu-format-col">
+                <div class="hu-format-help-title">Forms &amp; sub-powers (e.g. Multiform)</div>
+                <ul class="hu-format-help-list">
+                    <li><code># Form Name</code> &rarr; a form header (e.g. <code># Fairy Form</code>)</li>
+                    <li><code>Power Name :: 3D</code> &rarr; a sub-power with a rollable dice box</li>
+                    <li><code>Power Name ::: 3D</code> &rarr; a non-rollable box (display only)</li>
+                    <li><code>&gt; note text</code> &rarr; a small grey note under a power</li>
+                    <li>A bare <code>(*)</code> is fine and won't be italicized</li>
+                </ul>
+            </div>
         </div>
     </section>
 </form>
