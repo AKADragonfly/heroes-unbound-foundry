@@ -1,8 +1,8 @@
 {
   "id": "heroes-unbound-d10",
-  "title": "Heroes Unbound D10",
-  "version": "9.16.6",
-  "description": "Character sheet system for Heroes Unbound \u2014 a D10-based superhero RPG",
+  "title": "Heroes Unbound!",
+  "version": "9.34.0",
+  "description": "Character sheet system for Heroes Unbound! — a dice-pool superhero RPG",
   "authors": [
     {
       "name": "Aldo J. Regalado",
@@ -10,9 +10,9 @@
     }
   ],
   "compatibility": {
-    "minimum": "12",
-    "verified": "13",
-    "maximum": "13"
+    "minimum": "13",
+    "verified": "14",
+    "maximum": "14"
   },
   "esmodules": [
     "heroes-unbound-d10.mjs"
@@ -32,5 +32,71 @@
   "primaryTokenAttribute": "resistances.fortitude",
   "secondaryTokenAttribute": "resistances.reaction",
   "manifest": "https://raw.githubusercontent.com/AKADragonfly/heroes-unbound-foundry/main/system.json",
-  "download": "https://github.com/AKADragonfly/heroes-unbound-foundry/releases/latest/download/heroes-unbound-d10.zip"
+  "download": "https://github.com/AKADragonfly/heroes-unbound-foundry/releases/latest/download/heroes-unbound-d10.zip",
+  "fonts": {
+    "Bangers": {
+      "editor": true,
+      "fonts": [
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/bangers-latin-400-normal.woff2"
+          ],
+          "weight": 400,
+          "style": "normal"
+        }
+      ]
+    },
+    "Inter": {
+      "editor": true,
+      "fonts": [
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/inter-latin-400-normal.woff2"
+          ],
+          "weight": 400,
+          "style": "normal"
+        },
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/inter-latin-500-normal.woff2"
+          ],
+          "weight": 500,
+          "style": "normal"
+        },
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/inter-latin-600-normal.woff2"
+          ],
+          "weight": 600,
+          "style": "normal"
+        },
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/inter-latin-700-normal.woff2"
+          ],
+          "weight": 700,
+          "style": "normal"
+        }
+      ]
+    },
+    "Oswald": {
+      "editor": true,
+      "fonts": [
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/oswald-latin-500-normal.woff2"
+          ],
+          "weight": 500,
+          "style": "normal"
+        },
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/oswald-latin-700-normal.woff2"
+          ],
+          "weight": 700,
+          "style": "normal"
+        }
+      ]
+    }
+  }
 }

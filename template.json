@@ -1,6 +1,11 @@
 {
   "Actor": {
-    "types": ["hero", "crowd", "baseops", "vehicle"],
+    "types": [
+      "hero",
+      "crowd",
+      "baseops",
+      "vehicle"
+    ],
     "hero": {
       "realName": "",
       "isVillain": false,
@@ -62,24 +67,28 @@
         "fortitude": {
           "max": "2D",
           "current": "2D",
+          "fatigueBoxes": [],
           "allocation": 0,
           "notes": ""
         },
         "reaction": {
           "max": "2D",
           "current": "2D",
+          "fatigueBoxes": [],
           "allocation": 0,
           "notes": ""
         },
         "mind": {
           "max": "2D",
           "current": "2D",
+          "fatigueBoxes": [],
           "allocation": 0,
           "notes": ""
         },
         "composure": {
           "max": "2D",
           "current": "2D",
+          "fatigueBoxes": [],
           "allocation": 0,
           "notes": ""
         }
@@ -89,8 +98,8 @@
       "title": "",
       "relationship": "",
       "rating": {
-        "current": "3D",
-        "max": "3D"
+        "max": "2D",
+        "current": "2D"
       },
       "actorType": "supporting-cast",
       "crowdSize": 1,
@@ -114,7 +123,7 @@
       },
       "defenses": {
         "materialStrength": {
-          "value": "1D"
+          "value": 4
         },
         "security": {
           "value": "1D"
@@ -217,7 +226,12 @@
     }
   },
   "Item": {
-    "types": ["situation", "specialization", "power", "qual", "ratedqual"],
+    "types": [
+      "situation",
+      "specialization",
+      "power",
+      "qual"
+    ],
     "situation": {
       "value": "",
       "description": ""
@@ -230,22 +244,16 @@
     "power": {
       "rating": "",
       "allocation": "",
+      "knockback": false,
+      "knockbackEnhanced": 0,
       "description": "",
       "hasUses": false,
       "usageCount": 0,
       "uses": []
     },
     "qual": {
-      "rating": "",
       "description": "",
       "hasUses": false,
-      "uses": []
-    },
-    "ratedqual": {
-      "rating": "",
-      "description": "",
-      "hasUses": false,
-      "usageCount": 0,
       "uses": []
     }
   }
