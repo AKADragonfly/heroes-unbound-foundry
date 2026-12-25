@@ -2,9 +2,8 @@
     {{!-- Header Section --}}
     <div class="pdf-header">
         <div class="pdf-header-left">
-            <div class="pdf-team-box">
-                <input class="pdf-team-title" type="text" name="system.title" 
-                       value="{{system.title}}" placeholder="TEAM / COMIC TITLE">
+            <div class="pdf-team-box hu-presents-box">
+                <div class="pdf-brand-title hu-presents">Heroes Unbound! Presents&hellip;</div>
             </div>
             <div class="pdf-name-box pdf-compact">
                 <input class="pdf-hero-name" type="text" name="name" value="{{actor.name}}" placeholder="CHARACTER NAME">
@@ -48,7 +47,8 @@
         
         <div class="pdf-header-right">
             <div class="pdf-brand-box">
-                <div class="pdf-brand-title">HEROES UNBOUND!</div>
+                <input class="pdf-team-title" type="text" name="system.title"
+                       value="{{system.title}}" placeholder="TEAM / COMIC TITLE">
                 <a class="pdf-edit-toggle" data-action="toggleEditMode" title="Toggle Edit Mode">
                     <i class="fas fa-lock"></i>
                 </a>
@@ -62,9 +62,9 @@
 
     {{!-- Roller Buttons --}}
     <div class="pdf-roller-row">
+        <button type="button" class="pdf-roller-button" data-action="rollAction"><span class="pdf-roller-label">Action</span></button>
         <button type="button" class="pdf-roller-button" data-action="rollAttack"><span class="pdf-roller-label">Attack</span></button>
         <button type="button" class="pdf-roller-button" data-action="rollDefense"><span class="pdf-roller-label">Defense</span></button>
-        <button type="button" class="pdf-roller-button" data-action="rollAction"><span class="pdf-roller-label">Action</span></button>
     </div>
 
     {{!-- Main Content: Qualities --}}

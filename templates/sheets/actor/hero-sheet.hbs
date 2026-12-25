@@ -2,9 +2,8 @@
     {{!-- Header Section --}}
     <div class="pdf-header">
         <div class="pdf-header-left">
-            <div class="pdf-team-box">
-                <input class="pdf-team-title" type="text" name="system.title" 
-                       value="{{system.title}}" placeholder="TEAM / COMIC TITLE">
+            <div class="pdf-team-box hu-presents-box">
+                <div class="pdf-brand-title hu-presents">Heroes Unbound! Presents&hellip;</div>
             </div>
             <div class="pdf-name-box">
                 <input class="pdf-hero-name" type="text" name="name" value="{{actor.name}}" placeholder="HERO NAME">
@@ -31,7 +30,8 @@
         
         <div class="pdf-header-right">
             <div class="pdf-brand-box">
-                <div class="pdf-brand-title">HEROES UNBOUND!</div>
+                <input class="pdf-team-title" type="text" name="system.title"
+                       value="{{system.title}}" placeholder="TEAM / COMIC TITLE">
                 <a class="pdf-edit-toggle" data-action="toggleEditMode" title="Toggle Edit Mode">
                     <i class="fas fa-lock"></i>
                 </a>
@@ -58,9 +58,9 @@
     
     {{!-- Roller Buttons --}}
     <div class="pdf-roller-row">
+        <button type="button" class="pdf-roller-button" data-action="rollAction"><span class="pdf-roller-label">Action</span></button>
         <button type="button" class="pdf-roller-button" data-action="rollAttack"><span class="pdf-roller-label">Attack</span></button>
         <button type="button" class="pdf-roller-button" data-action="rollDefense"><span class="pdf-roller-label">Defense</span></button>
-        <button type="button" class="pdf-roller-button" data-action="rollAction"><span class="pdf-roller-label">Action</span></button>
         <div class="pdf-action-dice">
             <label>Action Dice:</label>
             <input type="text" name="system.actionDice.value" value="{{system.actionDice.value}}">
@@ -229,9 +229,11 @@
                             </div>
                             {{/if}}
                             {{#if this.system.rating}}
+                            {{#if (huRollablePower this.name)}}
                             <a class="pdf-quick-roll" data-action="quickRoll" data-source="power" data-key="{{this.name}}" data-value="{{this.system.rating}}" title="Quick Roll {{this.name}}">
                                 <i class="fas {{dieIcon}}"></i>
                             </a>
+                            {{/if}}
                             <span class="pdf-item-rating">{{this.system.rating}}</span>
                             {{/if}}
                             <div class="pdf-item-controls">
@@ -253,7 +255,7 @@
             <div class="pdf-section pdf-lifting-movement">
                 <div class="pdf-section-header">
                     <div class="pdf-section-title">Lifting and Running</div>
-                    <span class="pdf-add-btn" style="visibility: hidden;"><i class="fas fa-plus"></i></span>
+                    <a class="pdf-add-btn" data-action="addMove" title="Add a movement type (Fly, Swim...)"><i class="fas fa-plus"></i></a>
                 </div>
                 <div class="pdf-lm-fields">
                     <div class="pdf-lm-field">
@@ -266,6 +268,14 @@
                         <span class="pdf-lm-label">RUN</span>
                         <a class="pdf-lm-value" data-action="editMovement">{{#if system.movement}}{{system.movement}}{{else}}—{{/if}}</a>
                     </div>
+                    {{#each system.moves as |move idx|}}
+                    <div class="pdf-lm-field">
+                        <i class="fas fa-route pdf-lm-icon"></i>
+                        <span class="pdf-lm-label">{{uppercase move.label}}</span>
+                        <a class="pdf-lm-value" data-action="editMove" data-index="{{idx}}">{{#if move.value}}{{move.value}}{{else}}—{{/if}}</a>
+                        <a class="pdf-item-control pdf-lm-delete" data-action="deleteMove" data-index="{{idx}}" title="Delete"><i class="fas fa-trash"></i></a>
+                    </div>
+                    {{/each}}
                 </div>
             </div>
 
@@ -285,6 +295,11 @@
                                 <i class="fas fa-grip-vertical"></i>
                             </div>
                             <a class="pdf-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                            {{#if (huRollableSituation this.name)}}
+                            <a class="pdf-quick-roll" data-action="quickRoll" data-source="situation" data-key="{{this.name}}" data-value="{{this.system.value}}" title="Roll {{this.name}}">
+                                <i class="fas {{dieIcon}}"></i>
+                            </a>
+                            {{/if}}
                             <span class="pdf-item-rating">{{this.system.value}}</span>
                             <div class="pdf-item-controls">
                                 <a class="pdf-item-control" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>

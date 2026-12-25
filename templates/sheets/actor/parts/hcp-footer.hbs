@@ -1,0 +1,32 @@
+{{!-- Shared footer for the Comic Page Base and Vehicle sheets: Notes, the
+     Resource Dice spend row, and the In Play bar (rollers only). --}}
+<details class="hcp-box hcp-notes">
+    <summary class="hcp-notes-title">Notes</summary>
+    <textarea name="system.notes" rows="6" placeholder="Additional notes...">{{system.notes}}</textarea>
+</details>
+
+<div class="hcp-box hcp-balance {{#if spendLedger.balanced}}is-balanced{{else}}is-unbalanced{{/if}}">
+    <span class="hcp-ledger {{#unless spendLedger.balanced}}ledger-off{{/unless}}">
+        <span class="hcp-ledger-total">Spent <strong>{{spendLedger.spent}}D</strong></span>
+        <span class="hcp-ledger-parts">({{#each spendLedger.terms}}{{#unless @first}} &middot; {{/unless}}{{this.label}} {{this.value}}{{/each}})</span>
+    </span>
+    <span class="hcp-ledger-divider"></span>
+    {{#if spendLedger.balanced}}
+    <span class="hcp-flag" title="Spent equals Resource Dice ({{spendLedger.budget}}D)">&#10003; Balanced &middot; {{spendLedger.budget}}D</span>
+    {{else if spendLedger.overspent}}
+    <span class="hcp-flag hcp-flag-off" title="Resource Dice: {{spendLedger.budget}}D">&#10007; Over by {{spendLedger.overBy}}D &middot; of {{spendLedger.budget}}D</span>
+    {{else}}
+    <span class="hcp-flag hcp-flag-off" title="Resource Dice: {{spendLedger.budget}}D">&#10007; {{spendLedger.difference}}D unspent &middot; of {{spendLedger.budget}}D</span>
+    {{/if}}
+</div>
+
+<div class="hcp-box hcp-inplay">
+    <div class="hcp-inplay-label">In Play</div>
+    <div class="hcp-inplay-body">
+        <div class="hcp-rollers">
+            <button type="button" class="hcp-roller" data-action="rollAction">Action</button>
+            <button type="button" class="hcp-roller" data-action="rollAttack">Attack</button>
+            <button type="button" class="hcp-roller" data-action="rollDefense">Defense</button>
+        </div>
+    </div>
+</div>

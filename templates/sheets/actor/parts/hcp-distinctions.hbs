@@ -1,0 +1,30 @@
+{{!-- Shared by the Comic Page Base and Vehicle sheets. --}}
+            <div class="hcp-box">
+                <div class="hcp-hd">
+                    <span>Distinctions</span>
+                    <a class="hcp-tool hcp-add" data-action="createItem" data-type="specialization" title="Add Distinction"><i class="fas fa-plus"></i></a>
+                </div>
+                <div class="hcp-list list-content items-list">
+                    {{#each items.specialization}}
+                    <div class="hcp-item list-row" data-item-id="{{this._id}}">
+                        <div class="hcp-item-main">
+                            <span class="hcp-drag drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></span>
+                            <a class="hcp-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                            <span class="hcp-uses">
+                                {{#each this.system.uses}}
+                                <input type="checkbox" class="use-checkbox" data-item-id="{{../this._id}}" data-index="{{@index}}" {{#if this}}checked{{/if}}>
+                                {{/each}}
+                            </span>
+                            <span class="hcp-rating">{{this.system.rating}}</span>
+                            <span class="hcp-controls">
+                                <a class="hcp-tool" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>
+                                <a class="hcp-tool" data-action="deleteItem" title="Delete"><i class="fas fa-trash"></i></a>
+                            </span>
+                        </div>
+                        {{#if this.system.parsedDescription}}
+                        <div class="hcp-desc">{{{this.system.parsedDescription}}}</div>
+                        {{/if}}
+                    </div>
+                    {{/each}}
+                </div>
+            </div>

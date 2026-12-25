@@ -4,7 +4,8 @@
       "hero",
       "crowd",
       "baseops",
-      "vehicle"
+      "vehicle",
+      "hazard"
     ],
     "hero": {
       "realName": "",
@@ -12,6 +13,7 @@
       "occupation": "",
       "lifting": "",
       "movement": "",
+      "moves": [],
       "creationPool": {
         "total": 0,
         "aptitudes": 0,
@@ -31,6 +33,7 @@
       "actionDice": {
         "value": 0
       },
+      "rallyUsed": false,
       "title": "",
       "statements": {
         "first": "",
@@ -223,6 +226,20 @@
           "notes": ""
         }
       }
+    },
+    "hazard": {
+      "title": "",
+      "rating": {
+        "max": "3D",
+        "current": "3D"
+      },
+      "severity": 3,
+      "magnitude": 0,
+      "extraordinary": 0,
+      "knockback": false,
+      "kbMultiplier": 1,
+      "areas": "",
+      "notes": ""
     }
   },
   "Item": {
@@ -249,7 +266,8 @@
       "description": "",
       "hasUses": false,
       "usageCount": 0,
-      "uses": []
+      "uses": [],
+      "subPowers": []
     },
     "qual": {
       "description": "",

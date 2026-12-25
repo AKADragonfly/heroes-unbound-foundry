@@ -1,0 +1,123 @@
+<form class="{{cssClass}} pdf-layout pdf-crowd-sheet pdf-hazard-sheet flexcol" autocomplete="off">
+    {{!-- Header Section --}}
+    <div class="pdf-header">
+        <div class="pdf-header-left">
+            <div class="pdf-team-box hu-presents-box">
+                <div class="pdf-brand-title hu-presents">Heroes Unbound! Presents&hellip;</div>
+            </div>
+            <div class="pdf-name-box pdf-compact">
+                <input class="pdf-hero-name" type="text" name="name" value="{{actor.name}}" placeholder="HAZARD NAME">
+                <div class="pdf-crowd-rating-headrow">
+                    <span class="pdf-crowd-rating-label-spacer"></span>
+                    <span class="pdf-crowd-rating-icon-spacer"></span>
+                    <span class="pdf-col-head">Max</span>
+                    <span class="pdf-col-head">Cur</span>
+                </div>
+                <div class="pdf-crowd-rating-row">
+                    <span class="pdf-crowd-rating-label">RATING</span>
+                    <a class="pdf-quick-roll" data-action="quickRoll" data-source="rating" data-key="Rating" data-value="{{system.rating.current}}" title="Quick Roll Rating">
+                        <i class="fas {{dieIcon}}"></i>
+                    </a>
+                    <input type="text" class="pdf-crowd-rating-max" name="system.rating.max" value="{{system.rating.max}}" placeholder="3D" title="Max">
+                    <span class="pdf-crowd-rating-current-cell">
+                        <input type="text" class="pdf-crowd-rating-value pdf-current" name="system.rating.current" value="{{system.rating.current}}" placeholder="3D" title="Current: loses 1D per consequence, dissipates at 0D">
+                        <span class="dice-stepper" aria-hidden="true">
+                            <a class="dice-step" data-field="system.rating.current" data-dir="up" title="+1D"><i class="fas fa-caret-up"></i></a>
+                            <a class="dice-step" data-field="system.rating.current" data-dir="down" title="-1D"><i class="fas fa-caret-down"></i></a>
+                        </span>
+                    </span>
+                    <span class="hu-hz-kb">
+                    <label class="checkbox"><input type="checkbox" name="system.knockback" class="hu-kinetic" {{#if system.knockback}}checked{{/if}}/> Kinetic</label>
+                    <label class="hu-kb-enhanced{{#unless system.knockback}} hu-hidden{{/unless}}" title="Enhanced Knockback: multiplies the distance">Enhanced KB
+                        <select name="system.kbMultiplier" data-dtype="Number">
+                            {{#each kbMultipliers}}
+                            <option value="{{this}}" {{#if (eq this ../system.kbMultiplier)}}selected{{/if}}>&times;{{this}}</option>
+                            {{/each}}
+                        </select>
+                    </label>
+                </span>
+                </div>
+                {{#if dissipated}}<div class="hu-hz-gone">Dissipated</div>{{/if}}
+            </div>
+        </div>
+
+        <div class="pdf-header-center">
+            <img class="pdf-portrait" src="{{actor.img}}" data-action="editImage" alt="{{actor.name}}">
+        </div>
+
+        <div class="pdf-header-right">
+            <div class="pdf-brand-box">
+                <input class="pdf-team-title" type="text" name="system.title"
+                       value="{{system.title}}" placeholder="SCENE / LOCATION">
+                <a class="pdf-edit-toggle" data-action="toggleEditMode" title="Toggle Edit Mode">
+                    <i class="fas fa-lock"></i>
+                </a>
+            </div>
+            <div class="pdf-relationship-box">
+                <span class="pdf-relationship-label">AREAS &amp; SPREAD:</span>
+                <textarea class="pdf-relationship-value" name="system.areas" placeholder="Which spaces it affects; how it spreads, moves or recedes; any Countdown">{{system.areas}}</textarea>
+            </div>
+        </div>
+    </div>
+
+    {{!-- Roller Buttons: Hazards attack and defend; they don't take actions --}}
+    <div class="pdf-roller-row hu-hz-rollers">
+        <button type="button" class="pdf-roller-button" data-action="rollAttack"><span class="pdf-roller-label">Attack</span></button>
+        <button type="button" class="pdf-roller-button" data-action="rollDefense"><span class="pdf-roller-label">Defense</span></button>
+    </div>
+
+    <div class="pdf-main-content pdf-single-column">
+        <div class="pdf-column">
+            {{!-- Qualities --}}
+            <div class="pdf-section pdf-qualities">
+                <div class="pdf-section-header">
+                    <div class="pdf-section-title">Qualities</div>
+                    <a class="pdf-add-btn" data-action="createItem" data-type="qual" title="Add Quality">
+                        <i class="fas fa-plus"></i>
+                    </a>
+                </div>
+                <div class="pdf-list">
+                    {{#each items.qual}}
+                    <div class="pdf-item" data-item-id="{{this._id}}">
+                        <div class="pdf-item-main">
+                            <div class="pdf-item-drag drag-handle" title="Drag to reorder">
+                                <i class="fas fa-grip-vertical"></i>
+                            </div>
+                            <a class="pdf-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                            {{#if this.system.hasUses}}
+                            <div class="pdf-item-checkboxes">
+                                {{#each this.system.uses}}
+                                <input type="checkbox" class="use-checkbox"
+                                       data-item-id="{{../this._id}}"
+                                       data-index="{{@index}}"
+                                       {{#if this}}checked{{/if}}>
+                                {{/each}}
+                            </div>
+                            {{/if}}
+                            <div class="pdf-item-controls">
+                                <a class="pdf-item-control" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>
+                                <a class="pdf-item-control" data-action="deleteItem" title="Delete"><i class="fas fa-trash"></i></a>
+                            </div>
+                        </div>
+                        {{#if this.system.parsedDescription}}
+                        <div class="pdf-item-desc">{{{this.system.parsedDescription}}}</div>
+                        {{/if}}
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    {{!-- Notes Section --}}
+    <details class="pdf-notes-section">
+        <summary class="pdf-section-title">Notes</summary>
+        <textarea name="system.notes" rows="6" placeholder="Additional notes...">{{system.notes}}</textarea>
+    </details>
+
+    {{!-- Print Button --}}
+    <a class="pdf-print-btn" data-action="printSheet" title="Export to PDF">
+        <i class="fas fa-print"></i> Export to PDF
+    </a>
+</form>

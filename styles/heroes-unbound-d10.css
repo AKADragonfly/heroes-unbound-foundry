@@ -240,6 +240,22 @@
     display: inline-block;
 }
 
+/* Extra movement rows (Fly, Swim...) follow the same rule as item Delete. */
+.heroes-unbound-d10 [data-action="deleteMove"] {
+    display: none;
+}
+
+.heroes-unbound-d10.edit-mode [data-action="deleteMove"] {
+    display: inline-block;
+}
+
+/* Hero sheets in play mode (locked): hide the Edit pencil on Situations,
+   Distinctions and Powers so the rating sits at the right edge. Clicking
+   the item's name still opens it. */
+.heroes-unbound-d10.hero:not(.edit-mode) .pdf-item-control[data-action="editItem"] {
+    display: none !important;
+}
+
 /* Portrait */
 .heroes-unbound-d10 .pdf-header-center {
     display: flex;
@@ -1274,7 +1290,12 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: var(--color-black);
-    width: 32px;
+    min-width: 32px;
+    white-space: nowrap;
+}
+
+.heroes-unbound-d10 .pdf-lm-delete {
+    flex: 0 0 auto;
 }
 
 .heroes-unbound-d10 .pdf-lm-value {
@@ -2733,11 +2754,11 @@ body .heroes-unbound-d10.hu-chassis .pdf-hero-name {
     letter-spacing: 1px;
 }
 
-/* Ink, not red — a chromatic offset reads as a second ring rather than depth,
-   and every other hard shadow on the sheet is ink. */
+/* Ink ring, no drop shadow: the offset shadow suited some campaigns and not
+   others, so the portrait stays plain on every theme (9.40.3). */
 body .heroes-unbound-d10.hu-chassis .pdf-portrait {
     border: var(--hu-panel-border) solid var(--hu-ink);
-    box-shadow: var(--hu-chip-shadow) var(--hu-chip-shadow) var(--hu-shadow-blur) var(--hu-shadow);
+    box-shadow: none;
 }
 
 /* Value boxes stay Inter and unskewed — legibility is not negotiable.
@@ -3324,6 +3345,39 @@ body .heroes-unbound-d10.hu-chassis .use-checkbox {
 }
 
 @media print {
+    /* Print isolation (huPrintIsolate): only the printed window and its parents
+       take part in the page layout, as plain blocks, so auto margins centre the
+       sheet whatever layout Foundry gives the page around it. */
+    html.hu-printing,
+    html.hu-printing body {
+        display: block !important;
+        position: static !important;
+        float: none !important;
+        inset: auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        transform: none !important;
+        background: white !important;
+    }
+    html.hu-printing body > :not(.hu-print-path) { display: none !important; }
+    html.hu-printing .hu-print-path:not(.hu-print-target) {
+        display: block !important;
+        position: static !important;
+        float: none !important;
+        inset: auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        left: auto !important;
+        transform: none !important;
+    }
+
     /* Page setup - tight margins so the full sheet (incl. the bottom
        balance bar) fits on the page without being clipped. */
     @page {
@@ -4292,4 +4346,2103 @@ body .heroes-unbound-d10.hu-chassis .use-checkbox {
     color: #6aa9e9;
     margin-left: 4px;
     letter-spacing: 0.5px;
+}
+
+/* ============================================
+   Roll dialog: one kind of roll per window
+   ============================================ */
+.hu-roll-dialog .hu-roll-source {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+.hu-roll-dialog .hu-roll-source span {
+    font-family: 'Oswald', sans-serif;
+    margin-left: 6px;
+}
+.hu-roll-dialog .hu-roll-body {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 14px;
+}
+.hu-roll-dialog .hu-roll-panel select {
+    width: 100%;
+}
+.hu-roll-dialog .hu-roll-desc {
+    margin: 6px 0 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #333;
+    min-height: 3em;
+}
+.hu-roll-dialog .hu-roll-benefits {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #555;
+}
+.hu-roll-dialog .hu-roll-benefits summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+.hu-roll-dialog .hu-roll-benefits ul {
+    margin: 4px 0 0 16px;
+    padding: 0;
+}
+
+/* Chat card: maneuver name under the title, and the "what happens" block */
+.hu-chat .hu-chat-sub {
+    margin: -4px 0 4px;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #555;
+}
+.hu-chat .hu-outcome {
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-top: 1px solid #e5e7eb;
+    background: #f3f4f8;
+    border-radius: 0 0 4px 4px;
+}
+.hu-chat .hu-outcome-note {
+    font-size: 11px;
+    line-height: 1.45;
+    color: #444;
+}
+.hu-chat .hu-outcome-list {
+    margin: 2px 0 2px 16px;
+    padding: 0;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+/* "Roll with" list across the top of the roll window */
+.hu-roll-dialog .hu-roll-with {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #bbb;
+}
+.hu-roll-dialog .hu-roll-with label {
+    font-weight: 600;
+}
+.hu-roll-dialog .hu-roll-linked {
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    background: #f3f4f8;
+    border-left: 4px solid #444;
+    font-size: 12px;
+}
+/* Roll stays unavailable until something is chosen */
+.hu-roll-window .dialog-button.hu-disabled,
+.hu-roll-window button[data-button="roll"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Roll-type picker */
+.hu-roll-picker {
+    text-align: center;
+    margin-bottom: 8px;
+}
+.hu-roll-picker .hu-roll-picker-source {
+    font-size: 15px;
+    font-weight: 600;
+}
+.hu-roll-picker .hu-roll-picker-source span {
+    font-family: 'Oswald', sans-serif;
+    font-size: 20px;
+    margin-left: 6px;
+}
+.hu-roll-picker p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: #555;
+}
+/* Attack card: Defend button */
+.hu-chat .hu-defend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+.hu-chat .hu-defend-btn {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+    padding: 0 12px;
+    line-height: 26px;
+    border: 2px solid #222;
+    border-radius: 4px;
+    background: #222;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+.hu-chat .hu-defend-btn:hover {
+    background: #444;
+}
+.hu-chat .hu-defend-row span {
+    font-size: 10.5px;
+    color: #6b7280;
+    line-height: 1.3;
+}
+.hu-chat .hu-chat-with,
+.hu-chat .hu-chat-vs {
+    margin: -2px 0 4px;
+    font-size: 12px;
+    font-style: italic;
+    color: #555;
+}
+
+/* Benefit checklists (9.38.0). The bottom margin keeps the opened list off
+   the window's edge. */
+.hu-roll-dialog .hu-roll-benefits {
+    margin-bottom: 12px;
+}
+.hu-roll-dialog .hu-roll-benefits summary {
+    font-size: 12px;
+}
+.hu-roll-dialog .hu-benefit-sum {
+    font-weight: 400;
+    color: #333;
+}
+.hu-roll-dialog .hu-benefit-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0;
+    font-size: 12px;
+    color: #222;
+}
+.hu-roll-dialog .hu-benefit-row input[type="checkbox"] {
+    flex: 0 0 auto;
+    margin: 0;
+}
+.hu-roll-dialog .hu-benefit-choice {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+}
+.hu-roll-dialog .hu-benefit-choice select {
+    width: 100%;
+}
+.hu-roll-dialog .hu-benefit-hint {
+    margin: 6px 0 0;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: #666;
+}
+.hu-roll-dialog .hu-benefit-attacker {
+    margin: 6px 0;
+    font-size: 12px;
+}
+.hu-chat .hu-benefit-line {
+    font-size: 11px;
+    line-height: 1.45;
+    color: #444;
+}
+
+/* 9.38.1 chat polish */
+.hu-chat .hu-before {
+    font-size: 11px;
+    color: #6b7280;
+    margin-left: 4px;
+}
+.hu-chat .hu-benefit-block {
+    margin: 4px 0;
+    padding: 4px 8px;
+    border-left: 3px solid #9ca3af;
+    background: #f7f7f9;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #333;
+}
+.hu-chat .hu-benefit-block strong {
+    font-size: 11.5px;
+}
+.hu-chat .hu-benefit-net {
+    font-weight: 700;
+    margin-top: 1px;
+}
+.hu-chat .hu-tie-note {
+    font-size: 11px;
+    font-style: italic;
+    color: #555;
+}
+
+/* ============================================
+   Power sheet: Sub-Powers table (9.39.0)
+   ============================================ */
+.heroes-unbound-d10.power .hu-subpowers {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid #bbb;
+}
+.heroes-unbound-d10.power .hu-subpowers-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.heroes-unbound-d10.power .hu-subpowers-title {
+    font-weight: 700;
+    font-size: 14px;
+}
+.heroes-unbound-d10.power .hu-subpowers-hint {
+    font-size: 11px;
+    color: #666;
+}
+.heroes-unbound-d10.power .hu-sp-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1.6fr 52px 30px 64px;
+    gap: 4px;
+    align-items: center;
+}
+/* Sub-power help: one line per Power type, with room to breathe. */
+.heroes-unbound-d10.power .hu-sp-help {
+    list-style: none;
+    margin: 4px 0 10px;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #444;
+}
+.heroes-unbound-d10.power .hu-sp-help li { margin: 0 0 6px; }
+.heroes-unbound-d10.power .hu-sp-help strong { color: #1a2733; }
+.heroes-unbound-d10.power .hu-sp-grid.hu-sp-omni {
+    grid-template-columns: 1.1fr 1.6fr 52px 52px 30px 64px;
+}
+.heroes-unbound-d10.power .hu-sp-labels {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #555;
+    margin-bottom: 2px;
+}
+.heroes-unbound-d10.power .hu-sp-row {
+    padding: 4px 0 6px;
+    border-bottom: 1px dotted #ccc;
+}
+.heroes-unbound-d10.power .hu-sp-row input[type="text"] {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.heroes-unbound-d10.power .hu-sp-row input[type="checkbox"] {
+    justify-self: center;
+    margin: 0;
+}
+.heroes-unbound-d10.power .hu-sp-notes {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 3px;
+    min-height: 24px;
+    resize: vertical;
+    font-size: 11.5px;
+}
+.heroes-unbound-d10.power .hu-sp-controls {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    font-size: 12px;
+}
+.heroes-unbound-d10.power .hu-sp-controls a {
+    cursor: pointer;
+    color: #444;
+}
+.heroes-unbound-d10.power .hu-sp-buttons {
+    display: flex;
+    gap: 8px;
+    margin: 8px 0 4px;
+}
+.heroes-unbound-d10.power .hu-sp-buttons button {
+    flex: 1;
+}
+.hu-sp-paste-dialog pre {
+    font-size: 11px;
+    background: #f3f3f3;
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin: 4px 0 8px;
+}
+
+/* ============================================
+   Item sheets, 9.39.1: compact layout
+   ============================================ */
+/* Descriptions start short and grow with their text. */
+.heroes-unbound-d10 .sheet-body .form-group > textarea.hu-autogrow {
+    min-height: 64px;
+    height: auto;
+    flex: 0 0 auto;
+}
+.heroes-unbound-d10 .sheet-body .form-group:has(textarea.hu-autogrow) {
+    flex: 0 0 auto;
+}
+/* Rating and Allocation side by side. */
+.heroes-unbound-d10 .sheet-body .hu-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.heroes-unbound-d10 .sheet-body .hu-pair .form-group > label {
+    flex: 0 0 76px !important;
+    width: 76px !important;
+    min-width: 76px !important;
+}
+/* One line of options; Enhanced KB shows only when Kinetic is ticked. */
+.heroes-unbound-d10 .sheet-body .hu-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    margin: 4px 0 8px;
+    font-size: 12px;
+}
+.heroes-unbound-d10 .sheet-body .hu-options-label {
+    font-weight: 600;
+    color: #334155;
+    width: 92px;
+}
+.heroes-unbound-d10 .sheet-body .hu-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-weight: 600;
+}
+.heroes-unbound-d10 .sheet-body .hu-options input[type="checkbox"] {
+    margin: 0;
+}
+.heroes-unbound-d10 .sheet-body .hu-kb-enhanced input[type="number"] {
+    width: 48px !important;
+    flex: 0 0 48px !important;
+}
+.heroes-unbound-d10 .hu-hidden {
+    display: none !important;
+}
+/* Formatting help, closed until wanted. */
+.heroes-unbound-d10 .hu-format-details {
+    margin: 4px 0 6px;
+    font-size: 11px;
+    color: #475569;
+    line-height: 1.5;
+}
+.heroes-unbound-d10 .hu-format-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #334155;
+}
+.heroes-unbound-d10 .hu-format-details[open] {
+    padding: 6px 10px 8px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+/* Sub-Powers: notes and per-row options share the second line. */
+.heroes-unbound-d10.power .hu-sp-second {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: start;
+    margin-top: 3px;
+}
+.heroes-unbound-d10.power .hu-sp-second .hu-sp-notes {
+    margin-top: 0;
+}
+.heroes-unbound-d10.power .hu-sp-opts {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    white-space: nowrap;
+    padding-top: 3px;
+}
+.heroes-unbound-d10.power .hu-sp-opts label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+}
+.heroes-unbound-d10.power .hu-sp-opts input[type="checkbox"] {
+    margin: 0;
+}
+.heroes-unbound-d10.power .hu-sp-opts input[type="number"] {
+    width: 40px;
+}
+/* Use boxes on a Sub-Power row of an actor sheet. */
+.heroes-unbound-d10 .pdf-mf-uses {
+    display: inline-flex;
+    gap: 2px;
+    margin-left: auto;
+    margin-right: 6px;
+}
+.heroes-unbound-d10 .pdf-mf-uses input[type="checkbox"] {
+    margin: 0;
+    width: 13px;
+    height: 13px;
+}
+
+/* 9.39.2: Options sit together after their label instead of spreading out
+   (Foundry's own label.checkbox rule stretches each one). */
+.heroes-unbound-d10 .sheet-body .hu-options label,
+.heroes-unbound-d10.power .hu-sp-opts label {
+    flex: 0 0 auto !important;
+    width: auto !important;
+}
+.heroes-unbound-d10 .sheet-body .hu-options-label {
+    flex: 0 0 auto;
+}
+.heroes-unbound-d10 .sheet-body .hu-options input[type="checkbox"],
+.heroes-unbound-d10.power .hu-sp-opts input[type="checkbox"] {
+    width: 16px !important;
+    height: 16px !important;
+    flex: 0 0 16px !important;
+}
+/* Sub-Power rows: Notes takes the full width; the row's options get their
+   own short line beneath it, so nothing runs off the edge. */
+.heroes-unbound-d10.power .hu-sp-second {
+    display: block;
+}
+.heroes-unbound-d10.power .hu-sp-opts {
+    justify-content: flex-start;
+    gap: 16px;
+    padding-top: 4px;
+    flex-wrap: wrap;
+}
+
+/* Multiform form dots: in the gutter left of each form heading. The
+   current form is a filled dot and a bold heading; others dim. */
+.heroes-unbound-d10 .pdf-mf-form.hu-mf-selectable {
+    position: relative;
+}
+.heroes-unbound-d10 .hu-form-dot {
+    position: absolute;
+    left: -9px;
+    top: 2px;
+    width: 11px;
+    height: 11px;
+    box-sizing: border-box;
+    border: 1.5px solid #1a2733;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+.heroes-unbound-d10 .hu-form-dot.active {
+    background: radial-gradient(circle, #1a2733 0 3px, transparent 3.5px);
+}
+.heroes-unbound-d10 .hu-form-dot:hover {
+    border-width: 2px;
+}
+.heroes-unbound-d10 .pdf-mf-form.hu-form-off > :not(.hu-form-dot) {
+    opacity: 0.55;
+}
+.heroes-unbound-d10 .pdf-mf-form.hu-form-off .pdf-mf-form-head {
+    font-weight: 400;
+}
+.heroes-unbound-d10 .pdf-mf-form.hu-form-on .pdf-mf-form-head {
+    font-weight: 700;
+}
+
+/* Omni-Power generated Powers (9.46.0): a square toggle on each one (any
+   number can be on), a budget line, and Dismiss all. Powers that are off
+   dim like an inactive Multiform form. */
+.heroes-unbound-d10 .hu-omni-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 2px 0 4px;
+    font-size: 11px;
+    color: #1a2733;
+}
+.heroes-unbound-d10 .hu-omni-bar .hu-omni-over { color: #b3261e; }
+.heroes-unbound-d10 .hu-omni-dismiss {
+    margin-left: auto;
+    font-size: 10.5px;
+    color: #555;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.heroes-unbound-d10 .pdf-mf-form.hu-omni-group {
+    position: relative;
+    margin-top: 4px;
+    padding-left: 16px;
+}
+.heroes-unbound-d10 .hu-omni-toggle {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    width: 11px;
+    height: 11px;
+    box-sizing: border-box;
+    border: 1.5px solid #1a2733;
+    background: transparent;
+    cursor: pointer;
+}
+.heroes-unbound-d10 .hu-omni-toggle.active {
+    background: #1a2733;
+    box-shadow: inset 0 0 0 2px #fff;
+}
+.heroes-unbound-d10 .pdf-mf-form.hu-form-off > .hu-omni-toggle { opacity: 1; }
+.heroes-unbound-d10 .pdf-mf-form.hu-omni-single > .pdf-mf-row { padding-left: 0; }
+.heroes-unbound-d10 .pdf-mf-note.hu-power-note { font-style: normal; }
+
+/* ============================================
+   Hazard sheet (9.40.0)
+   ============================================ */
+.heroes-unbound-d10 .hu-hz-type {
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #334155;
+}
+.heroes-unbound-d10 .hu-hz-gone {
+    margin-top: 4px;
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #475569;
+}
+.heroes-unbound-d10 .hu-hz-rollers {
+    justify-content: center;
+}
+.heroes-unbound-d10 .hu-hz-kb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    margin: 6px 2px 2px;
+    font-size: 12px;
+}
+.heroes-unbound-d10 .hu-hz-kb label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin: 0;
+}
+.heroes-unbound-d10 .hu-hz-kb input[type="checkbox"] {
+    width: 16px !important;
+    height: 16px !important;
+    flex: 0 0 16px !important;
+    margin: 0;
+}
+.heroes-unbound-d10 .hu-hz-kb select {
+    width: auto;
+}
+
+.heroes-unbound-d10 .hu-hz-kb {
+    margin: 6px 0 0;
+}
+
+/* ============================================
+   Header masthead (9.40.1): "Heroes Unbound! Presents…" above the name;
+   the team / comic title takes the right-hand banner beside the edit lock.
+   ============================================ */
+.heroes-unbound-d10 .hu-presents {
+    text-transform: uppercase;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+}
+.heroes-unbound-d10 .pdf-brand-box .pdf-team-title {
+    padding-right: 22px;
+    padding-left: 22px;
+    min-width: 0;
+    text-overflow: ellipsis;
+}
+
+/* 9.40.2: Hazard Kinetic sits small, to the right of the rating boxes. */
+.heroes-unbound-d10 .pdf-crowd-sheet.pdf-hazard-sheet .pdf-crowd-rating-row,
+.heroes-unbound-d10 .pdf-hazard-sheet .pdf-crowd-rating-row {
+    grid-template-columns: 52px 18px 38px 50px auto;
+}
+.heroes-unbound-d10 .pdf-hazard-sheet .hu-hz-kb {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 0 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #334155;
+    white-space: nowrap;
+}
+.heroes-unbound-d10 .pdf-hazard-sheet .hu-hz-kb label {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin: 0;
+    font-size: 10.5px;
+}
+.heroes-unbound-d10 .pdf-hazard-sheet .hu-hz-kb input[type="checkbox"] {
+    width: 12px !important;
+    height: 12px !important;
+    flex: 0 0 12px !important;
+    margin: 0;
+}
+.heroes-unbound-d10 .pdf-hazard-sheet .hu-hz-kb select {
+    height: 20px;
+    padding: 0 2px;
+    font-size: 10.5px;
+    width: auto;
+}
+
+/* The title field in the right banner reads as lettering, not a box. */
+.heroes-unbound-d10 .pdf-brand-box .pdf-team-title,
+.heroes-unbound-d10 .pdf-brand-box .pdf-team-title:focus,
+.heroes-unbound-d10 .pdf-brand-box .pdf-team-title:hover {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    background: transparent !important;
+}
+
+/* 9.40.4: the Kinetic checkbox sits level with its word (Foundry gives
+   checkboxes a top margin that drops them below the text). */
+.heroes-unbound-d10 .pdf-hazard-sheet .hu-hz-kb label {
+    line-height: 12px;
+}
+.heroes-unbound-d10 .pdf-hazard-sheet .hu-hz-kb input[type="checkbox"] {
+    margin: 0 !important;
+    top: 0 !important;
+    vertical-align: middle;
+    align-self: center;
+}
+
+/* ==========================================================================
+   COMIC PAGE HERO SHEET (experimental, 9.41.0)
+   templates/sheets/actor/hero-comic-sheet.hbs — registered as a second hero
+   sheet, not the default. Everything is scoped to form.hcp and uses hcp-*
+   classes, so the classic sheet and the sheet themes are untouched; in turn
+   the themes don't restyle this sheet yet. Palette lives in the --hcp-*
+   variables below (deliberately not --huc-*, which the custom theme owns).
+   ========================================================================== */
+@font-face { font-family: 'Archivo Black'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/archivo-black-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/comic-neue-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../fonts/comic-neue-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-style: italic; font-weight: 400; font-display: swap;
+  src: url('../fonts/comic-neue-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-style: italic; font-weight: 700; font-display: swap;
+  src: url('../fonts/comic-neue-latin-700-italic.woff2') format('woff2'); }
+
+body .heroes-unbound-d10.hcp-sheet .window-content {
+    background: #fff !important;
+    background-image: none !important;
+    padding: 0 !important;
+    overflow-y: auto !important;
+}
+
+body .heroes-unbound-d10 form.hcp {
+    --hcp-ink: #111;
+    --hcp-paper: #fff;
+    --hcp-banner: #FFD43B;
+    --hcp-blue: #0E5DAB;
+    --hcp-head: #E3EEF8;
+    --hcp-tint: #F4F7FB;
+    --hcp-muted: #6B6B6B;
+    --hcp-off: #B3261E;
+    /* Theme hooks (Silver Age values). A theme overrides these and nothing
+       else, so every theme keeps the same layout and one-page print. */
+    --hcp-name-ink: var(--hcp-blue);
+    --hcp-name-shadow: none;
+    --hcp-head-ink: var(--hcp-ink);
+    --hcp-font-name: 'Bangers', sans-serif;
+    --hcp-font-head: 'Archivo Black', sans-serif;
+    --hcp-head-style: italic;
+    --hcp-head-weight: 400;
+    --hcp-head-spacing: 0.4px;
+    --hcp-font-body: 'Comic Neue', sans-serif;
+    --hcp-body-weight: 700;
+    --hcp-line: 2.5px;
+    --hcp-line-thin: 2px;
+    --hcp-rule: 1px;          /* light interior rules inside a box */
+    --hcp-paper-image: none;
+    --hcp-paper-size: auto;
+    --hcp-head-image: none;
+    --hcp-head-size: auto;
+    --hcp-banner-image: none;
+    --hcp-banner-size: auto;
+    --hcp-box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 16px 0;
+    min-height: 100%;
+    box-sizing: border-box;
+    background: var(--hcp-paper);
+    background-image: var(--hcp-paper-image);
+    background-size: var(--hcp-paper-size);
+    color: var(--hcp-ink);
+    font-family: var(--hcp-font-body);
+    font-weight: var(--hcp-body-weight);
+    font-size: 14px;
+    text-transform: uppercase;
+}
+body .heroes-unbound-d10 form.hcp a { color: inherit; text-decoration: none; cursor: pointer; }
+
+/* Shared pieces ------------------------------------------------------------ */
+body .heroes-unbound-d10 form.hcp .hcp-box {
+    border: var(--hcp-line) solid var(--hcp-ink);
+    background: var(--hcp-paper);
+    box-shadow: var(--hcp-box-shadow);
+    box-sizing: border-box;
+}
+body .heroes-unbound-d10 form.hcp .hcp-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--hcp-head);
+    background-image: var(--hcp-head-image);
+    background-size: var(--hcp-head-size);
+    border-bottom: var(--hcp-line) solid var(--hcp-ink);
+    padding: 5px 10px;
+    color: var(--hcp-head-ink);
+    font-family: var(--hcp-font-head);
+    font-style: var(--hcp-head-style);
+    font-weight: var(--hcp-head-weight);
+    font-size: 18px;
+    letter-spacing: var(--hcp-head-spacing);
+    line-height: 1.25;
+}
+body .heroes-unbound-d10 form.hcp .hcp-hd-bare { border-bottom: 0; }
+body .heroes-unbound-d10 form.hcp .hcp-hd .hcp-tool { color: var(--hcp-head-ink); }
+body .heroes-unbound-d10 form.hcp .hcp-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    color: var(--hcp-ink);
+    font-size: 13px;
+    font-style: normal;
+}
+body .heroes-unbound-d10 form.hcp .hcp-tool:hover,
+body .heroes-unbound-d10 form.hcp .hcp-roll:hover,
+body .heroes-unbound-d10 form.hcp .hcp-item-name:hover,
+body .heroes-unbound-d10 form.hcp .hcp-lm-value:hover { color: var(--hcp-blue); }
+body .heroes-unbound-d10 form.hcp .hcp-add { font-size: 15px; }
+body .heroes-unbound-d10 form.hcp .hcp-roll {
+    display: inline-flex;
+    align-items: center;
+    font-size: 14px;
+    color: var(--hcp-ink);
+}
+/* The shared rule hides Delete outside edit mode; keep it hidden here even
+   though .hcp-tool sets a display of its own. edit-mode sits on the window
+   element (the nearest .heroes-unbound-d10), not on the form. */
+body .heroes-unbound-d10:not(.edit-mode) form.hcp [data-action="deleteItem"],
+body .heroes-unbound-d10:not(.edit-mode) form.hcp [data-action="deleteMove"],
+body .heroes-unbound-d10:not(.edit-mode) form.hcp .hcp-controls { display: none !important; }
+
+/* Text inputs: underline only, like the printed sheet. */
+body .heroes-unbound-d10 form.hcp input[type="text"],
+body .heroes-unbound-d10 form.hcp input[type="number"],
+body .heroes-unbound-d10 form.hcp textarea {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: inherit !important;
+    font-family: inherit !important;
+    font-weight: inherit !important;
+    font-size: inherit !important;
+    text-transform: inherit;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    outline-offset: 1px;
+}
+body .heroes-unbound-d10 form.hcp input:focus,
+body .heroes-unbound-d10 form.hcp textarea:focus { outline: 2px solid var(--hcp-blue); box-shadow: none !important; }
+body .heroes-unbound-d10 form.hcp input.hcp-dice {
+    width: 40px !important;
+    flex: 0 0 40px;
+    text-align: center;
+    border-bottom: 1.5px solid var(--hcp-ink) !important;
+    font-size: 15px !important;
+}
+body .heroes-unbound-d10 form.hcp input[type="checkbox"].fatigue-box,
+body .heroes-unbound-d10 form.hcp input[type="checkbox"].use-checkbox,
+body .heroes-unbound-d10 form.hcp input[type="checkbox"].hcp-rally {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    width: 13px !important;
+    height: 13px !important;
+    flex: 0 0 13px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 2px solid var(--hcp-ink) !important;
+    border-radius: 0 !important;
+    background: var(--hcp-paper) !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+body .heroes-unbound-d10 form.hcp input[type="checkbox"].fatigue-box:checked,
+body .heroes-unbound-d10 form.hcp input[type="checkbox"].use-checkbox:checked,
+body .heroes-unbound-d10 form.hcp input[type="checkbox"].hcp-rally:checked {
+    background: var(--hcp-blue) !important;
+    border-color: var(--hcp-blue) !important;
+}
+body .heroes-unbound-d10 form.hcp input[type="checkbox"]::before,
+body .heroes-unbound-d10 form.hcp input[type="checkbox"]::after { content: none !important; display: none !important; }
+
+/* Banner ------------------------------------------------------------------- */
+body .heroes-unbound-d10 form.hcp .hcp-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--hcp-banner);
+    background-image: var(--hcp-banner-image);
+    background-size: var(--hcp-banner-size);
+    padding: 4px 14px 4px 16px;
+}
+body .heroes-unbound-d10 form.hcp input.hcp-name {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--hcp-font-name) !important;
+    font-weight: 400 !important;
+    font-size: 56px !important;
+    line-height: 1.1;
+    letter-spacing: 1px;
+    color: var(--hcp-name-ink) !important;
+    text-shadow: var(--hcp-name-shadow);
+    text-transform: uppercase;
+}
+body .heroes-unbound-d10 form.hcp .hcp-name::placeholder { color: var(--hcp-name-ink); opacity: 0.45; }
+body .heroes-unbound-d10 form.hcp .hcp-banner-tools { color: var(--hcp-banner-ink, var(--hcp-ink)); }
+body .heroes-unbound-d10 form.hcp .hcp-banner-tools .hcp-tool { color: inherit; }
+body .heroes-unbound-d10 form.hcp .hcp-banner-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+body .heroes-unbound-d10 form.hcp .hcp-banner-tools .hcp-tool { font-size: 16px; }
+body .heroes-unbound-d10 form.hcp .pdf-edit-toggle.active { color: var(--hcp-blue); }
+body .heroes-unbound-d10 form.hcp .hcp-radio {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    cursor: pointer;
+}
+body .heroes-unbound-d10 form.hcp .hcp-radio input { margin: 0; accent-color: var(--hcp-blue); }
+
+/* Portrait + top block ----------------------------------------------------- */
+body .heroes-unbound-d10 form.hcp .hcp-top {
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+}
+body .heroes-unbound-d10 form.hcp .hcp-portrait-box {
+    flex: 0 0 230px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+/* clip-path, not overflow: the print rules force overflow: visible on everything. */
+body .heroes-unbound-d10 form.hcp .hcp-portrait-box { position: relative; clip-path: inset(0); }
+/* Chrome doesn't keep an object-fit: cover image inside its own box when
+   printing: the overflow paints over the frame's left and right borders.
+   Clip the image to its own box so the frame stays whole. */
+body .heroes-unbound-d10 form.hcp .hcp-portrait { clip-path: inset(0); }
+/* Printing can also let the portrait's edge cover part of a side border by a
+   fraction of a pixel, so one side prints thinner. Draw the frame again on
+   top of the picture, exactly over the real border. */
+@media print {
+    body .heroes-unbound-d10 form.hcp .hcp-portrait-box::after {
+        content: '';
+        position: absolute;
+        inset: calc(-1 * var(--hcp-line, 2px));
+        border: inherit;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 2;
+    }
+}
+body .heroes-unbound-d10 form.hcp .hcp-portrait {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: 0;
+    cursor: pointer;
+}
+body .heroes-unbound-d10 form.hcp .hcp-top-right {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body .heroes-unbound-d10 form.hcp .hcp-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: var(--hcp-rule) solid var(--hcp-ink);
+    min-width: 0;
+}
+body .heroes-unbound-d10 form.hcp .hcp-cell-l { border-right: var(--hcp-rule) solid var(--hcp-ink); }
+body .heroes-unbound-d10 form.hcp .hcp-cell-wide { grid-column: span 2; border-bottom: 0; }
+body .heroes-unbound-d10 form.hcp .hcp-label { white-space: nowrap; font-size: 13px; }
+/* Labels read heavier than the values beside them. Comic Neue has no weight
+   above 700, so a hairline stroke does the extra bolding. */
+body .heroes-unbound-d10 form.hcp .hcp-label,
+body .heroes-unbound-d10 form.hcp .hcp-attr-name,
+body .heroes-unbound-d10 form.hcp .hcp-lm-label {
+    -webkit-text-stroke: 0.6px currentColor;
+    letter-spacing: 0.2px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-info-input { flex: 1; min-width: 0; color: var(--hcp-blue) !important; }
+/* Name fields (Real Name, Team Name, Owner...) wrap instead of cutting off,
+   and the cell grows with them. field-sizing does it natively where the
+   browser supports it; hcpFitTextareas covers the rest. */
+body .heroes-unbound-d10 form.hcp textarea.hcp-fit {
+    resize: none;
+    overflow: hidden;
+    field-sizing: content;
+    line-height: 1.35;
+}
+body .heroes-unbound-d10 form.hcp textarea.hcp-oneline {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    text-transform: inherit;
+    word-break: break-word;
+}
+body .heroes-unbound-d10 form.hcp .hcp-cell { align-items: flex-start; }
+body .heroes-unbound-d10 form.hcp .hcp-cell > .hcp-label,
+body .heroes-unbound-d10 form.hcp .hcp-cell > .hcp-readout { line-height: 1.35; }
+body .heroes-unbound-d10 form.hcp .hcp-readout {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+body .heroes-unbound-d10 form.hcp input.hcp-xp {
+    width: 34px !important;
+    text-align: center;
+    border-bottom: 1.5px solid var(--hcp-ink) !important;
+}
+body .heroes-unbound-d10 form.hcp .hcp-total { color: var(--hcp-blue); }
+
+body .heroes-unbound-d10 form.hcp .hcp-statements {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 10px 6px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-statement {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 3px 0;
+    font-style: italic;
+    text-transform: none;
+}
+body .heroes-unbound-d10 form.hcp .hcp-st-print { display: none; }
+body .heroes-unbound-d10 form.hcp .hcp-statement + .hcp-statement { border-top: 1px solid var(--hcp-ink); }
+body .heroes-unbound-d10 form.hcp .hcp-statement textarea.hcp-st, body .heroes-unbound-d10 form.hcp .hcp-statement textarea {
+    flex: 1;
+    resize: none;
+    overflow: hidden;
+    line-height: 1.35;
+    font-style: italic;
+    text-transform: none;
+}
+
+/* Aptitudes / Resistances -------------------------------------------------- */
+body .heroes-unbound-d10 form.hcp .hcp-attrs { display: flex; }
+body .heroes-unbound-d10 form.hcp .hcp-apts {
+    flex: 0 0 160px;
+    padding-right: 12px;
+    border-right: var(--hcp-rule) solid var(--hcp-ink);
+}
+body .heroes-unbound-d10 form.hcp .hcp-res { flex: 1; min-width: 0; padding-left: 12px; }
+body .heroes-unbound-d10 form.hcp .hcp-colheads {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 20px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-colhead {
+    flex: 0 0 40px;
+    text-align: center;
+    font-size: 11px;
+    font-style: italic;
+    text-decoration: underline;
+}
+body .heroes-unbound-d10 form.hcp .hcp-colhead-cur { flex-basis: 54px; }
+body .heroes-unbound-d10 form.hcp .hcp-colhead-fat { flex: 1 1 auto; text-align: left; padding-left: 4px; }
+body .heroes-unbound-d10 form.hcp .hcp-roll-spacer { flex: 0 0 14px; }
+body .heroes-unbound-d10 form.hcp .hcp-attr-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    font-size: 15px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-attr-name { flex: 1; min-width: 0; white-space: nowrap; }
+/* Resistances: the name column hugs the labels and the Fatigue boxes take
+   whatever is left, so 5D-6D of boxes stay on one row. */
+body .heroes-unbound-d10 form.hcp .hcp-res .hcp-attr-name { flex: 0 0 112px; }
+body .heroes-unbound-d10 form.hcp .hcp-current {
+    flex: 0 0 54px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-stepper {
+    display: flex;
+    flex-direction: column;
+    line-height: 8px;
+    font-size: 11px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-stepper .dice-step { color: var(--hcp-blue); padding: 0; }
+body .heroes-unbound-d10 form.hcp .hcp-fatigue {
+    flex: 1 1 auto;
+    padding-left: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-width: 0;
+}
+
+/* Two columns -------------------------------------------------------------- */
+body .heroes-unbound-d10 form.hcp .hcp-columns {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+body .heroes-unbound-d10 form.hcp .hcp-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-lm {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 10px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-lm-row { display: flex; gap: 8px; align-items: baseline; }
+body .heroes-unbound-d10 form.hcp .hcp-lm-label { flex: 0 0 auto; min-width: 72px; white-space: nowrap; }
+body .heroes-unbound-d10 form.hcp .hcp-lm-delete { margin-left: auto; color: var(--hcp-muted); font-size: 12px; }
+body .heroes-unbound-d10 form.hcp .hcp-lm-value { color: var(--hcp-blue); text-transform: none; }
+
+body .heroes-unbound-d10 form.hcp .hcp-list { padding: 3px 0; min-height: 24px; }
+body .heroes-unbound-d10 form.hcp .hcp-item { padding: 5px 8px 5px 4px; }
+body .heroes-unbound-d10 form.hcp .hcp-item-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-drag {
+    color: var(--hcp-muted);
+    font-size: 12px;
+    padding-top: 2px;
+    cursor: grab;
+}
+body .heroes-unbound-d10 form.hcp .hcp-item-name { flex: 1; min-width: 0; line-height: 1.3; }
+body .heroes-unbound-d10 form.hcp .hcp-item-name .item-name-regular { font-weight: 400; }
+body .heroes-unbound-d10 form.hcp .hcp-uses { display: flex; gap: 3px; padding-top: 2px; }
+body .heroes-unbound-d10 form.hcp .hcp-rating { flex: 0 0 auto; min-width: 26px; text-align: right; font-size: 15px; }
+body .heroes-unbound-d10 form.hcp .hcp-controls { display: flex; gap: 2px; }
+body .heroes-unbound-d10 form.hcp .hcp-controls .hcp-tool { color: var(--hcp-muted); font-size: 12px; }
+
+/* Item descriptions print blue by default; a colour set in the item editor
+   is an inline style and still wins. */
+body .heroes-unbound-d10 form.hcp .hcp-desc {
+    margin: 2px 0 0 19px;
+    color: var(--hcp-blue);
+    font-weight: 400;
+    line-height: 1.35;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc p,
+body .heroes-unbound-d10 form.hcp .hcp-desc ul,
+body .heroes-unbound-d10 form.hcp .hcp-desc ol { margin: 0 0 2px; }
+/* Sub-power lists (Multiform forms, Linked Powers, Omni-Powers, and the
+   "# Heading" / "Name :: 3D" / "> note" shorthand). The classic sheet draws
+   these as small grey text with boxed chips; here they follow the item rows:
+   bold form headings, sub-power names in ink, ratings as plain text in the
+   same right-hand column as the Power's own rating, notes in description blue. */
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-forms { margin-top: 2px !important; padding: 0 !important; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-loose {
+    display: block !important;
+    font-size: inherit !important;
+    font-style: normal !important;
+    font-weight: 400 !important;
+    color: var(--hcp-blue) !important;
+    line-height: 1.35 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-form {
+    position: relative;
+    margin-top: 5px !important;
+    padding-left: 18px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-form:first-child { margin-top: 2px !important; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-form-dot {
+    left: 0;
+    top: 3px;
+    width: 12px;
+    height: 12px;
+    border-color: var(--hcp-ink);
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-form-dot.active {
+    background: radial-gradient(circle, var(--hcp-ink) 0 3px, transparent 3.5px);
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-form-head {
+    font-size: inherit !important;
+    font-weight: var(--hcp-body-weight) !important;
+    font-style: normal !important;
+    color: var(--hcp-ink) !important;
+    padding: 0 !important;
+    margin: 0 0 1px !important;
+    border-bottom: 0 !important;
+    line-height: 1.3;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-form.hu-form-off .pdf-mf-form-head { font-weight: 400 !important; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 1px 0 !important;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-name,
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-name em {
+    flex: 1;
+    min-width: 0;
+    font-size: inherit !important;
+    font-style: normal;
+    font-weight: 400;
+    color: var(--hcp-ink) !important;
+    line-height: 1.3 !important;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-name em { font-style: italic; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-uses {
+    display: flex;
+    gap: 3px;
+    margin: 0;
+    padding-top: 2px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc input[type="checkbox"].hu-sub-use {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    width: 13px !important;
+    height: 13px !important;
+    flex: 0 0 13px;
+    margin: 0 !important;
+    border: 2px solid var(--hcp-ink) !important;
+    border-radius: 0 !important;
+    background: var(--hcp-paper) !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc input[type="checkbox"].hu-sub-use:checked {
+    background: var(--hcp-blue) !important;
+    border-color: var(--hcp-blue) !important;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-roll-icon {
+    flex: 0 0 auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding-top: 1px;
+    color: var(--hcp-ink);
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-roll-icon i { font-size: 14px; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-roll-icon:hover { color: var(--hcp-blue); }
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-chip {
+    flex: 0 0 auto;
+    min-width: 26px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    color: var(--hcp-ink) !important;
+    font-size: 15px !important;
+    font-weight: var(--hcp-body-weight) !important;
+    text-align: right;
+    line-height: 1.3;
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-note {
+    display: block;
+    font-size: inherit !important;
+    font-style: normal !important;
+    font-weight: 400 !important;
+    color: var(--hcp-blue) !important;
+    line-height: 1.35 !important;
+    padding-left: 12px !important;
+}
+/* Omni-Power generated Powers on the Comic Page sheets. */
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-bar {
+    margin: 1px 0 3px;
+    font-size: inherit;
+    font-weight: 400;
+    color: var(--hcp-ink);
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-bar strong { color: var(--hcp-blue); font-weight: var(--hcp-body-weight); }
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-bar strong.hu-omni-over { color: var(--hcp-off); }
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-dismiss { font-size: 12px; color: var(--hcp-muted); }
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-toggle {
+    left: 0;
+    top: 3px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--hcp-ink);
+    background: var(--hcp-paper);
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-toggle.active {
+    background: var(--hcp-ink);
+    box-shadow: inset 0 0 0 2px var(--hcp-paper);
+}
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-group:not(.hu-omni-single) > .pdf-mf-row { padding-left: 12px !important; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-group:not(.hu-omni-single) > .pdf-mf-note { padding-left: 24px !important; }
+/* Notes of a row with no Name or Rating describe the whole Power: they sit
+   at the elements' indent, not under one element. */
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-note.hu-power-note { padding-left: 0 !important; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-group:not(.hu-omni-single) > .pdf-mf-note.hu-power-note { padding-left: 12px !important; }
+
+/* In edit mode the Power's own rating moves left to make room for its Edit
+   and Delete icons; move the sub-power ratings with it. */
+body .heroes-unbound-d10.edit-mode form.hcp .hcp-desc .pdf-mf-row { padding-right: 43px !important; }
+body .heroes-unbound-d10 form.hcp .hcp-desc strong,
+body .heroes-unbound-d10 form.hcp .hcp-desc b { font-weight: 700; }
+
+/* Notes, balance, In Play -------------------------------------------------- */
+body .heroes-unbound-d10 form.hcp .hcp-notes { padding: 6px 10px; }
+body .heroes-unbound-d10 form.hcp .hcp-notes-title {
+    cursor: pointer;
+    font-family: var(--hcp-font-head);
+    font-style: var(--hcp-head-style);
+    font-weight: var(--hcp-head-weight);
+    font-size: 15px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-notes textarea {
+    width: 100%;
+    margin-top: 6px !important;
+    text-transform: none;
+    font-weight: 400 !important;
+    border: 1px solid var(--hcp-ink) !important;
+    padding: 6px !important;
+    box-sizing: border-box;
+}
+body .heroes-unbound-d10 form.hcp .hcp-balance {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 7px 12px;
+    background: var(--hcp-tint);
+    font-size: 12px;
+    white-space: nowrap;
+}
+body .heroes-unbound-d10 form.hcp .hcp-ledger { flex: 0 1 auto; min-width: 0; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; }
+body .heroes-unbound-d10 form.hcp .hcp-ledger-total { font-size: 14px; }
+body .heroes-unbound-d10 form.hcp .hcp-ledger-parts { font-size: 11px; font-weight: 400; }
+body .heroes-unbound-d10 form.hcp .hcp-ledger strong { color: var(--hcp-blue); }
+body .heroes-unbound-d10 form.hcp .hcp-ledger.ledger-off strong { color: var(--hcp-off); }
+/* A border, not a filled 2px box: borders snap to whole pixels, so both
+   dividers draw the same weight wherever the centred row puts them. */
+body .heroes-unbound-d10 form.hcp .hcp-ledger-divider { align-self: stretch; width: 0; border-left: var(--hcp-rule) solid var(--hcp-ink); }
+body .heroes-unbound-d10 form.hcp .hcp-flag {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border: 2px solid var(--hcp-ink);
+    background: var(--hcp-paper);
+    white-space: nowrap;
+}
+body .heroes-unbound-d10 form.hcp .hcp-flag-off { color: var(--hcp-off); border-color: var(--hcp-off); }
+/* Build checks under the balance row: rulebook limits, worded as fixes. */
+body .heroes-unbound-d10 form.hcp .hcp-checks {
+    padding: 6px 12px 8px;
+    background: var(--hcp-paper);
+    border-color: var(--hcp-off);
+    font-size: 12px;
+    line-height: 1.4;
+}
+body .heroes-unbound-d10 form.hcp .hcp-checks-title {
+    font-family: var(--hcp-font-head);
+    font-weight: var(--hcp-head-weight, 700);
+    color: var(--hcp-off);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-checks-title::before { content: '\26A0\FE0E  '; }
+body .heroes-unbound-d10 form.hcp .hcp-checks ul { margin: 0; padding-left: 18px; }
+body .heroes-unbound-d10 form.hcp .hcp-checks li { margin: 1px 0; text-transform: none; }
+
+body .heroes-unbound-d10 form.hcp .hcp-inplay {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto !important;   /* short sheets: sit at the window's foot */
+    z-index: 3;
+    display: flex;
+    align-items: stretch;
+    margin: 0 -16px;
+    border-width: 2.5px 0 0;
+    box-shadow: 0 -3px 0 rgba(0, 0, 0, 0.06);
+}
+body .heroes-unbound-d10 form.hcp .hcp-inplay-label {
+    display: flex;
+    align-items: center;
+    padding: 6px 16px;
+    background: var(--hcp-banner);
+    background-image: var(--hcp-banner-image);
+    background-size: var(--hcp-banner-size);
+    border-right: var(--hcp-line) solid var(--hcp-ink);
+    font-family: var(--hcp-font-name);
+    font-weight: 400;
+    font-size: 34px;
+    line-height: 1;
+    color: var(--hcp-name-ink);
+    text-shadow: var(--hcp-name-shadow);
+    white-space: nowrap;
+}
+body .heroes-unbound-d10 form.hcp .hcp-inplay-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    font-family: var(--hcp-font-head);
+    font-style: var(--hcp-head-style);
+    font-weight: var(--hcp-head-weight);
+    font-size: 13px;
+    white-space: nowrap;
+}
+body .heroes-unbound-d10 form.hcp .hcp-rollers { display: flex; gap: 6px; }
+body .heroes-unbound-d10 form.hcp .hcp-roller {
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 6px 10px;
+    border: 2px solid var(--hcp-ink);
+    border-radius: 0;
+    background: var(--hcp-head);
+    box-shadow: 2px 2px 0 var(--hcp-ink);
+    color: var(--hcp-head-ink);
+    font-family: var(--hcp-font-head);
+    font-style: normal;
+    font-weight: var(--hcp-head-weight);
+    font-size: 12px;
+    line-height: 1.2;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+body .heroes-unbound-d10 form.hcp .hcp-roller:hover { background: var(--hcp-banner); color: var(--hcp-name-ink); }
+body .heroes-unbound-d10 form.hcp .hcp-roller:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--hcp-ink); }
+body .heroes-unbound-d10 form.hcp .hcp-inplay-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+body .heroes-unbound-d10 form.hcp .hcp-inplay-field input.hcp-dice { font-family: var(--hcp-font-body) !important; font-style: normal; }
+
+/* Comic Page Base and Vehicle sheets (experimental) ------------------------- */
+body .heroes-unbound-d10 form.hcp .hcp-cell-last { border-bottom: 0; }
+body .heroes-unbound-d10 form.hcp .hcp-budget .hcp-readout { margin-left: 0; }
+body .heroes-unbound-d10 form.hcp .hcp-budget-overspent { color: var(--hcp-off); }
+body .heroes-unbound-d10 form.hcp .hcp-budget-remaining { color: var(--hcp-blue); }
+body .heroes-unbound-d10 form.hcp .hcp-sd { padding: 2px 10px 4px; }
+body .heroes-unbound-d10 form.hcp .hcp-sd-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    font-size: 15px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-sd-row .hcp-attr-name { flex: 0 0 150px; }
+body .heroes-unbound-d10 form.hcp .hcp-sd-row .hcp-roll-spacer { flex: 0 0 15px; }
+body .heroes-unbound-d10 form.hcp .hcp-sd-note { font-size: 12px; color: var(--hcp-muted); }
+body .heroes-unbound-d10 form.hcp input.hcp-dice.hcp-dice-off { color: var(--hcp-muted) !important; border-bottom-style: dotted !important; }
+body .heroes-unbound-d10 form.hcp select.hcp-select {
+    height: auto;
+    padding: 1px 4px;
+    margin: 0;
+    border: var(--hcp-line-thin) solid var(--hcp-ink);
+    border-radius: 0;
+    background: var(--hcp-paper);
+    color: var(--hcp-ink);
+    font-family: inherit;
+    font-weight: inherit;
+    font-size: 13px;
+    text-transform: uppercase;
+}
+body .heroes-unbound-d10 form.hcp .hcp-sd-row .hcp-uses { padding-top: 0; margin-left: 4px; }
+body .heroes-unbound-d10 form.hcp .hcp-attrs-res-only .hcp-res { padding-left: 0; }
+body .heroes-unbound-d10 form.hcp input[type="checkbox"].size-use-checkbox {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    width: 13px !important;
+    height: 13px !important;
+    flex: 0 0 13px;
+    margin: 0 !important;
+    border: 2px solid var(--hcp-ink) !important;
+    border-radius: 0 !important;
+    background: var(--hcp-paper) !important;
+    cursor: pointer;
+}
+body .heroes-unbound-d10 form.hcp input[type="checkbox"].size-use-checkbox:checked { background: var(--hcp-blue) !important; border-color: var(--hcp-blue) !important; }
+body .heroes-unbound-d10 form.hcp .hcp-banner-tools input[type="checkbox"] { margin: 0; accent-color: var(--hcp-blue); }
+@media print {
+    body .heroes-unbound-d10 form.hcp .hcp-sd-row { height: 23px; font-size: 13px; }
+    body .heroes-unbound-d10 form.hcp select.hcp-select { border: 0; appearance: none; -webkit-appearance: none; padding: 0; }
+    body .heroes-unbound-d10 form.hcp input[type="checkbox"].size-use-checkbox:checked { background: var(--hcp-paper) !important; border-color: var(--hcp-ink) !important; }
+    body .heroes-unbound-d10 form.hcp .hcp-banner-tools label:has(input[type="checkbox"]:not(:checked)) { display: none !important; }
+    /* Bases and Vehicles have nothing to fill in on the In Play bar (only
+       roll buttons, which don't print), so it stays off their printout. */
+    body .heroes-unbound-d10 form.hcp.hcp-base .hcp-inplay,
+    body .heroes-unbound-d10 form.hcp.hcp-vehicle .hcp-inplay { display: none !important; }
+}
+
+/* Comic Page Solo/Group and Hazard sheets (experimental) -------------------- */
+body .heroes-unbound-d10 form.hcp .hcp-portrait-box.hcp-portrait-sm { flex-basis: 200px; min-height: 240px; }
+body .heroes-unbound-d10 form.hcp .hcp-rating-box { padding: 0 10px 4px; }
+body .heroes-unbound-d10 form.hcp .hcp-rating-box .hcp-attr-name { flex: 0 0 112px; }
+body .heroes-unbound-d10 form.hcp .hcp-cell .hcp-select { margin-left: 4px; }
+body .heroes-unbound-d10 form.hcp .hcp-hz-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 30px;
+    font-size: 13px;
+}
+body .heroes-unbound-d10 form.hcp .hcp-hz-row .hcp-radio { font-size: 13px; }
+body .heroes-unbound-d10 form.hcp .hcp-hz-row input[type="checkbox"] { margin: 0; accent-color: var(--hcp-blue); }
+body .heroes-unbound-d10 form.hcp .hcp-hz-gone { margin-left: auto; }
+body .heroes-unbound-d10 form.hcp .hcp-textbox { padding: 6px 10px; }
+body .heroes-unbound-d10 form.hcp .hcp-textbox textarea {
+    width: 100%;
+    resize: none;
+    overflow: hidden;
+    text-transform: none;
+    font-weight: 400 !important;
+    line-height: 1.35;
+}
+body .heroes-unbound-d10 form.hcp .hcp-textbox .hcp-st-print { white-space: pre-wrap; text-transform: none; font-weight: 400; }
+@media print {
+    body .heroes-unbound-d10 form.hcp .hcp-textbox textarea { display: none !important; }
+    body .heroes-unbound-d10 form.hcp .hcp-textbox .hcp-st-print { display: block !important; }
+    /* Solo/Group and Hazard: the In Play bar only holds roll buttons. */
+    body .heroes-unbound-d10 form.hcp.hcp-crowd .hcp-inplay,
+    body .heroes-unbound-d10 form.hcp.hcp-hazard .hcp-inplay { display: none !important; }
+    body .heroes-unbound-d10 form.hcp .hcp-hz-row label:has(input[type="checkbox"]:not(:checked)) { display: none !important; }
+    body .heroes-unbound-d10 form.hcp .hcp-hz-row .hu-hidden { display: none !important; }
+}
+
+/* Comic Page themes ---------------------------------------------------------
+   Picked per actor from the sheet's Theme button (flag comicTheme) and set as
+   hcp-theme-<id> on the window. Each theme only re-points the --hcp-* hooks:
+   palette, the three fonts, line weight and an optional texture. Silver Age is
+   the base look above and has no block of its own. */
+@font-face { font-family: 'Alfa Slab One'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/alfa-slab-one-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Special Elite'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/special-elite-latin-400-normal.woff2') format('woff2'); }
+
+@font-face { font-family: 'UnifrakturMaguntia'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/unifrakturmaguntia-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IM Fell English'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/im-fell-english-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IM Fell English'; font-style: italic; font-weight: 400; font-display: swap;
+  src: url('../fonts/im-fell-english-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'IM Fell English SC'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/im-fell-english-sc-latin-400-normal.woff2') format('woff2'); }
+
+/* Default is the base look above (no block): the original flat sheet. */
+
+/* Silver Age (Standard): the Default palette, printed: halftone dots on the
+   banner and headers, a hard offset shadow on every panel. */
+body .heroes-unbound-d10.hcp-theme-silver form.hcp {
+    --hcp-head-image: radial-gradient(rgba(14, 93, 171, 0.18) 1.1px, transparent 1.6px);
+    --hcp-head-size: 5px 5px;
+    --hcp-banner-image: radial-gradient(rgba(190, 120, 0, 0.38) 1.7px, transparent 2.3px);
+    --hcp-banner-size: 7px 7px;
+    --hcp-box-shadow: 3px 3px 0 var(--hcp-ink);
+    --hcp-name-shadow: 2px 2px 0 #FFFFFF, 4px 4px 0 #111111;
+}
+
+/* Silver Age (Cosmic): Kirby. Deep purple banner with Kirby crackle, hot
+   magenta headers, yellow lettering, violet text. */
+body .heroes-unbound-d10.hcp-theme-silver-cosmic form.hcp {
+    --hcp-paper: #F4EEFC;
+    --hcp-ink: #1A1033;
+    --hcp-banner: #2A1259;
+    --hcp-blue: #5B21B6;
+    --hcp-head: #E0218A;
+    --hcp-tint: #EADFFA;
+    --hcp-muted: #6B5B85;
+    --hcp-off: #C0162C;
+    --hcp-name-ink: #FFE14D;
+    --hcp-name-shadow: 3px 3px 0 #E0218A, 5px 5px 0 #000000;
+    --hcp-head-ink: #FFFFFF;
+    --hcp-banner-ink: #FFE14D;
+    --hcp-head-image: radial-gradient(rgba(0, 0, 0, 0.18) 1px, transparent 1.5px);
+    --hcp-head-size: 5px 5px;
+    --hcp-banner-image:
+        radial-gradient(circle, rgba(16, 4, 38, 0.78) 0 2.5px, transparent 3px),
+        radial-gradient(circle, rgba(255, 225, 77, 0.55) 0 1.5px, transparent 2px),
+        radial-gradient(circle, rgba(16, 4, 38, 0.62) 0 4.5px, transparent 5px);
+    --hcp-banner-size: 23px 19px, 17px 13px, 37px 29px;
+    --hcp-box-shadow: 3px 3px 0 #2A1259;
+}
+
+/* Gothic: supernatural horror. Parchment, oxblood headers, blackletter
+   name, old-style serif text, moss-green notes. */
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp {
+    --hcp-paper: #EFE6D2;
+    --hcp-ink: #1C1512;
+    --hcp-banner: #1C1512;
+    --hcp-blue: #33502A;
+    --hcp-head: #5E0B0B;
+    --hcp-tint: #E6DAC0;
+    --hcp-muted: #5A4B3D;
+    --hcp-off: #8B0000;
+    --hcp-name-ink: #E8D9B0;
+    --hcp-name-shadow: 2px 2px 0 #6E0B0B;
+    --hcp-head-ink: #EFE6D2;
+    --hcp-banner-ink: #E8D9B0;
+    --hcp-font-name: 'UnifrakturMaguntia', serif;
+    --hcp-font-head: 'IM Fell English SC', serif;
+    --hcp-head-style: normal;
+    --hcp-head-spacing: 1px;
+    --hcp-font-body: 'IM Fell English', serif;
+    --hcp-body-weight: 400;
+    --hcp-line: 2px;
+    --hcp-paper-image: radial-gradient(rgba(90, 60, 30, 0.07) 1px, transparent 2px);
+    --hcp-paper-size: 7px 7px;
+    --hcp-banner-image: radial-gradient(ellipse at center, rgba(130, 0, 0, 0.45), transparent 72%);
+    --hcp-banner-size: 100% 100%;
+}
+@font-face { font-family: 'EB Garamond'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('../fonts/eb-garamond-latin-600-normal.woff2') format('woff2'); }
+/* IM Fell only has old-style numerals, which sit low and uneven in the stat
+   boxes; dice values, ratings and totals use EB Garamond's lining figures. */
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp input.hcp-dice,
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp input.hcp-xp,
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp .hcp-rating,
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp .hcp-readout,
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp .hcp-desc .pdf-mf-chip {
+    font-family: 'EB Garamond', serif !important;
+    font-weight: 600 !important;
+    font-variant-numeric: lining-nums;
+}
+/* Blackletter capitals can't be read, so the name and In Play keep their case. */
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp input.hcp-name,
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp .hcp-inplay-label { text-transform: none; letter-spacing: 0; }
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp .hcp-hd { font-size: 19px; }
+/* IM Fell is small on the line: one size up, darker notes and muted text, and
+   Lift & Move values in lining numerals, so it holds up at 80% zoom. */
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp { font-size: 15px; --hcp-blue: #2B4423; --hcp-muted: #4A3D31; }
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp .hcp-lm-value {
+    font-family: 'EB Garamond', serif;
+    font-weight: 600;
+    font-variant-numeric: lining-nums;
+}
+/* One weight of text, so item names take the small-caps face to stand out. */
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp .hcp-item-name { font-family: 'IM Fell English SC', serif; font-size: 15px; }
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp .hcp-statement,
+body .heroes-unbound-d10.hcp-theme-gothic form.hcp .hcp-statement textarea { font-style: italic; }
+
+/* Golden Age: yellowed newsprint, flat red and yellow, slab lettering. */
+body .heroes-unbound-d10.hcp-theme-golden form.hcp {
+    --hcp-paper: #F3E6C6;
+    --hcp-ink: #2A1E14;
+    --hcp-banner: #C8281E;
+    --hcp-blue: #1F4E8C;
+    --hcp-head: #EBCB6B;
+    --hcp-tint: #EEDDB5;
+    --hcp-muted: #7A6650;
+    --hcp-off: #A4161A;
+    --hcp-name-ink: #FFD23F;
+    --hcp-name-shadow: 3px 3px 0 #2A1E14;
+    --hcp-banner-ink: #FFF3D6;
+    --hcp-font-name: 'Alfa Slab One', serif;
+    --hcp-font-head: 'Alfa Slab One', serif;
+    --hcp-head-style: normal;
+    --hcp-head-spacing: 0.6px;
+    --hcp-paper-image: radial-gradient(rgba(42, 30, 20, 0.057) 1px, transparent 1.3px);
+    --hcp-paper-size: 5px 5px;
+}
+
+/* Bronze Age: earthier, off-white stock, burnt orange, condensed lettering. */
+body .heroes-unbound-d10.hcp-theme-bronze form.hcp {
+    --hcp-paper: #F7F1E6;
+    --hcp-ink: #241F1A;
+    --hcp-banner: #D9782A;
+    --hcp-blue: #2C6A78;
+    --hcp-head: #D8BF95;
+    --hcp-tint: #EFE5D2;
+    --hcp-muted: #74685A;
+    --hcp-off: #9E2A2B;
+    --hcp-name-ink: #FFF4E0;
+    --hcp-name-shadow: 3px 3px 0 #241F1A;
+    --hcp-banner-ink: #241F1A;
+    --hcp-font-name: 'Oswald', sans-serif;
+    --hcp-font-head: 'Oswald', sans-serif;
+    --hcp-head-style: normal;
+    --hcp-head-weight: 700;
+    --hcp-head-spacing: 1.5px;
+    --hcp-banner-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.06) 0 6px, transparent 6px 12px);
+}
+body .heroes-unbound-d10.hcp-theme-bronze form.hcp input.hcp-name { font-weight: 700 !important; letter-spacing: 3px; }
+
+/* Noir: black, white and grey; black headers; typewriter text. */
+body .heroes-unbound-d10.hcp-theme-noir form.hcp {
+    --hcp-paper: #F4F4F0;
+    --hcp-ink: #0D0D0D;
+    --hcp-banner: #0D0D0D;
+    --hcp-blue: #444444;
+    --hcp-head: #0D0D0D;
+    --hcp-tint: #E4E4E0;
+    --hcp-muted: #7A7A7A;
+    --hcp-off: #8B0000;
+    --hcp-name-ink: #F4F4F0;
+    --hcp-head-ink: #F4F4F0;
+    --hcp-banner-ink: #F4F4F0;
+    --hcp-font-name: 'Oswald', sans-serif;
+    --hcp-font-head: 'Oswald', sans-serif;
+    --hcp-head-style: normal;
+    --hcp-head-weight: 700;
+    --hcp-head-spacing: 2px;
+    --hcp-font-body: 'Special Elite', 'Courier New', monospace;
+    --hcp-body-weight: 400;
+    --hcp-banner-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 9px);
+}
+body .heroes-unbound-d10.hcp-theme-noir form.hcp input.hcp-name { font-weight: 700 !important; letter-spacing: 5px; }
+body .heroes-unbound-d10.hcp-theme-noir form.hcp .hcp-roller:hover { color: var(--hcp-paper); }
+/* Typewriter comes in one weight, so item names switch to the heading face
+   to stand apart from the typed notes under them. */
+body .heroes-unbound-d10.hcp-theme-noir form.hcp .hcp-item-name {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    font-size: 14px;
+}
+body .heroes-unbound-d10.hcp-theme-noir form.hcp .hcp-item-name .item-name-regular { font-weight: 500; }
+/* Entered values near-black, so they don't read as switched off: inactive
+   Powers keep the faded grey. The typewriter face marks what was typed in. */
+body .heroes-unbound-d10.hcp-theme-noir form.hcp { --hcp-blue: #1A1A1A; --hcp-muted: #626262; }
+
+/* Modern: clean and high-contrast; electric blue, thin rules, Inter. */
+body .heroes-unbound-d10.hcp-theme-modern form.hcp {
+    --hcp-paper: #FFFFFF;
+    --hcp-ink: #1A1D23;
+    --hcp-banner: #2B50E8;
+    --hcp-blue: #2B50E8;
+    --hcp-head: #EEF1F8;
+    --hcp-tint: #F5F7FB;
+    --hcp-muted: #6B7280;
+    --hcp-off: #D62839;
+    --hcp-name-ink: #FFFFFF;
+    --hcp-banner-ink: #FFFFFF;
+    --hcp-font-name: 'Archivo Black', sans-serif;
+    --hcp-font-head: 'Inter', sans-serif;
+    --hcp-head-style: normal;
+    --hcp-head-weight: 700;
+    --hcp-head-spacing: 1px;
+    --hcp-font-body: 'Inter', sans-serif;
+    --hcp-body-weight: 600;
+    --hcp-line: 1.5px;
+    --hcp-line-thin: 1px;
+}
+body .heroes-unbound-d10.hcp-theme-modern form.hcp input.hcp-name { letter-spacing: -1px; }
+body .heroes-unbound-d10.hcp-theme-modern form.hcp .hcp-label,
+body .heroes-unbound-d10.hcp-theme-modern form.hcp .hcp-attr-name,
+body .heroes-unbound-d10.hcp-theme-modern form.hcp .hcp-lm-label { -webkit-text-stroke: 0; font-weight: 700; }
+
+/* Second and third batch fonts ---------------------------------------------- */
+@font-face { font-family: 'Black Ops One'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/black-ops-one-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../fonts/cinzel-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 900; font-display: swap;
+  src: url('../fonts/cinzel-latin-900-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Limelight'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/limelight-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Josefin Sans'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('../fonts/josefin-sans-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Josefin Sans'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../fonts/josefin-sans-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Monoton'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/monoton-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Bungee'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/bungee-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Righteous'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/righteous-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Luckiest Guy'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../fonts/luckiest-guy-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('../fonts/fredoka-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('../fonts/fredoka-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../fonts/orbitron-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 800; font-display: swap;
+  src: url('../fonts/orbitron-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('../fonts/chakra-petch-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('../fonts/chakra-petch-latin-600-normal.woff2') format('woff2'); }
+
+/* Golden Age (War): khaki field stock, olive drab, stencil lettering,
+   flag red for the name. */
+body .heroes-unbound-d10.hcp-theme-golden-war form.hcp {
+    --hcp-paper: #EFE6CC;
+    --hcp-ink: #23251B;
+    --hcp-banner: #4B5320;
+    --hcp-blue: #8E1B1B;
+    --hcp-head: #C9BC8E;
+    --hcp-tint: #E6DBBC;
+    --hcp-muted: #6A6550;
+    --hcp-off: #A4161A;
+    --hcp-name-ink: #F2E8C9;
+    --hcp-name-shadow: 3px 3px 0 #1B1D12;
+    --hcp-banner-ink: #F2E8C9;
+    --hcp-font-name: 'Black Ops One', sans-serif;
+    --hcp-font-head: 'Black Ops One', sans-serif;
+    --hcp-head-style: normal;
+    --hcp-head-spacing: 1px;
+    --hcp-paper-image: radial-gradient(rgba(35, 37, 27, 0.05) 1px, transparent 1.3px);
+    --hcp-paper-size: 5px 5px;
+    --hcp-banner-image: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.10) 0 10px, transparent 10px 20px);
+    --hcp-box-shadow: 3px 3px 0 #4B5320;
+}
+body .heroes-unbound-d10.hcp-theme-golden-war form.hcp input.hcp-name { letter-spacing: 3px; }
+
+/* Bronze Age (Cosmic): Starlin. Night-sky banner full of stars, indigo
+   headers, gold capitals, violet notes. */
+body .heroes-unbound-d10.hcp-theme-bronze-cosmic form.hcp {
+    --hcp-paper: #F2EFF6;
+    --hcp-ink: #16132B;
+    --hcp-banner: #0B0A26;
+    --hcp-blue: #6A2C8E;
+    --hcp-head: #2E2466;
+    --hcp-tint: #E6E1F0;
+    --hcp-muted: #5E5878;
+    --hcp-off: #B3261E;
+    --hcp-name-ink: #F2C14E;
+    --hcp-name-shadow: 0 0 10px rgba(242, 193, 78, 0.55), 2px 2px 0 #3A1F5C;
+    --hcp-head-ink: #F2C14E;
+    --hcp-banner-ink: #F2EFF6;
+    --hcp-font-name: 'Cinzel', serif;
+    --hcp-font-head: 'Cinzel', serif;
+    --hcp-head-style: normal;
+    --hcp-head-weight: 700;
+    --hcp-head-spacing: 1.5px;
+    --hcp-banner-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 1px, transparent 1.6px),
+        radial-gradient(circle, rgba(200, 190, 255, 0.7) 0 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(255, 220, 140, 0.8) 0 1.6px, transparent 2.2px),
+        radial-gradient(ellipse at 78% 50%, rgba(140, 60, 200, 0.55), transparent 60%);
+    --hcp-banner-size: 41px 29px, 23px 37px, 89px 61px, 100% 100%;
+    --hcp-box-shadow: 3px 3px 0 #2E2466;
+}
+body .heroes-unbound-d10.hcp-theme-bronze-cosmic form.hcp input.hcp-name { font-weight: 900 !important; letter-spacing: 2px; }
+
+/* Art Deco: black and gold on cream, a sunburst behind the name, deco
+   green headers, geometric sans text. */
+body .heroes-unbound-d10.hcp-theme-deco form.hcp {
+    --hcp-paper: #F5F0E3;
+    --hcp-ink: #121212;
+    --hcp-banner: #121212;
+    --hcp-blue: #7A5C12;
+    --hcp-head: #1F3D36;
+    --hcp-tint: #ECE4CF;
+    --hcp-muted: #6C6455;
+    --hcp-off: #9E2A2B;
+    --hcp-name-ink: #D9B44A;
+    --hcp-name-shadow: 2px 2px 0 #000000;
+    --hcp-head-ink: #E3C46A;
+    --hcp-banner-ink: #E3C46A;
+    --hcp-font-name: 'Limelight', serif;
+    --hcp-font-head: 'Limelight', serif;
+    --hcp-head-style: normal;
+    --hcp-head-spacing: 2px;
+    --hcp-font-body: 'Josefin Sans', sans-serif;
+    --hcp-body-weight: 600;
+    --hcp-line: 2px;
+    --hcp-banner-image:
+        repeating-conic-gradient(from 0deg at 50% 130%, rgba(217, 180, 74, 0.22) 0 2deg, transparent 2deg 9deg);
+    --hcp-banner-size: 100% 100%;
+    --hcp-box-shadow: 0 0 0 3px var(--hcp-paper), 0 0 0 4px #B8962E;
+}
+body .heroes-unbound-d10.hcp-theme-deco form.hcp input.hcp-name { letter-spacing: 4px; }
+body .heroes-unbound-d10.hcp-theme-deco form.hcp .hcp-item-name { font-weight: 700; }
+
+/* Tropical Modern: Miami after dark. Sunset banner, neon name, teal
+   headers, hot pink notes. */
+body .heroes-unbound-d10.hcp-theme-tropical form.hcp {
+    --hcp-paper: #FFF8F3;
+    --hcp-ink: #1E1034;
+    --hcp-banner: #FF4F9A;
+    --hcp-blue: #C2185B;
+    --hcp-head: #0FA3A3;
+    --hcp-tint: #FDEBEF;
+    --hcp-muted: #6E5A78;
+    --hcp-off: #D62839;
+    --hcp-name-ink: #FFFFFF;
+    --hcp-name-shadow: 0 0 6px #FF4F9A, 0 0 14px #FF4F9A, 3px 3px 0 #1E1034;
+    --hcp-head-ink: #FFFFFF;
+    --hcp-banner-ink: #FFFFFF;
+    --hcp-font-name: 'Monoton', sans-serif;
+    --hcp-font-head: 'Bungee', sans-serif;
+    --hcp-head-style: normal;
+    --hcp-head-spacing: 0.5px;
+    --hcp-banner-image:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.10) 0 2px, transparent 2px 7px),
+        linear-gradient(100deg, #5B2A86 0%, #FF4F9A 45%, #FF9A3C 100%);
+    --hcp-banner-size: 100% 100%, 100% 100%;
+    --hcp-box-shadow: 4px 4px 0 #0FA3A3;
+}
+body .heroes-unbound-d10.hcp-theme-tropical form.hcp input.hcp-name { letter-spacing: 3px; font-size: 44px !important; }
+body .heroes-unbound-d10.hcp-theme-tropical form.hcp .hcp-hd { font-size: 18px; }
+/* Monoton's word space is too narrow for the two-word In Play label. */
+body .heroes-unbound-d10.hcp-theme-tropical form.hcp .hcp-inplay-label { font-family: 'Bungee', sans-serif; }
+
+/* Atomic Age: 1950s optimism. Turquoise and salmon, a starburst in the
+   banner, rounded space-age lettering. */
+body .heroes-unbound-d10.hcp-theme-atomic form.hcp {
+    --hcp-paper: #FBF4E4;
+    --hcp-ink: #2B2724;
+    --hcp-banner: #2FA4A0;
+    --hcp-blue: #1E6F86;
+    --hcp-head: #F3A08C;
+    --hcp-tint: #F5EAD2;
+    --hcp-muted: #786D60;
+    --hcp-off: #C23B22;
+    --hcp-name-ink: #FFF6E2;
+    --hcp-name-shadow: 3px 3px 0 #E2543E;
+    --hcp-head-ink: #2B2724;
+    --hcp-banner-ink: #FFF6E2;
+    --hcp-font-name: 'Righteous', sans-serif;
+    --hcp-font-head: 'Righteous', sans-serif;
+    --hcp-head-style: normal;
+    --hcp-head-spacing: 1px;
+    --hcp-banner-image:
+        radial-gradient(circle at 62% 50%, #F3A08C 0 9px, transparent 10px),
+        repeating-conic-gradient(from 0deg at 62% 50%, rgba(255, 246, 226, 0.45) 0 3deg, transparent 3deg 30deg);
+    --hcp-banner-size: 100% 100%;
+    --hcp-paper-image: radial-gradient(circle, rgba(47, 164, 160, 0.10) 0 2px, transparent 2.5px);
+    --hcp-paper-size: 46px 46px;
+    --hcp-box-shadow: 3px 3px 0 #2FA4A0;
+}
+body .heroes-unbound-d10.hcp-theme-atomic form.hcp input.hcp-name { letter-spacing: 3px; }
+
+/* Saturday Morning: cartoon brights, chunky outlines, rounded panels,
+   bouncy lettering. */
+body .heroes-unbound-d10.hcp-theme-saturday form.hcp {
+    --hcp-paper: #FFFFFF;
+    --hcp-ink: #1A1A2E;
+    --hcp-banner: #FF7A1A;
+    --hcp-blue: #6A2FD6;
+    --hcp-head: #4CC3F5;
+    --hcp-tint: #EEF8FE;
+    --hcp-muted: #6B6B80;
+    --hcp-off: #E5243B;
+    --hcp-name-ink: #FFE14D;
+    --hcp-name-shadow: 3px 3px 0 #1A1A2E, -1px -1px 0 #1A1A2E, 1px -1px 0 #1A1A2E, -1px 1px 0 #1A1A2E;
+    --hcp-head-ink: #1A1A2E;
+    --hcp-banner-ink: #1A1A2E;
+    --hcp-font-name: 'Luckiest Guy', sans-serif;
+    --hcp-font-head: 'Luckiest Guy', sans-serif;
+    --hcp-head-style: normal;
+    --hcp-head-spacing: 1px;
+    --hcp-font-body: 'Fredoka', sans-serif;
+    --hcp-body-weight: 600;
+    --hcp-line: 3px;
+    --hcp-line-thin: 2px;
+    --hcp-banner-image: radial-gradient(circle, rgba(255, 225, 77, 0.35) 0 5px, transparent 6px);
+    --hcp-banner-size: 26px 26px;
+    --hcp-box-shadow: 4px 4px 0 var(--hcp-ink);
+}
+/* Rounded panels, with no overflow rule at all: in Foundry the sheet sits in a
+   fixed-height flex column, and a box with an overflow rule there can shrink
+   below its contents (it squashed the banner, Notes and In Play). The heading
+   strips round their own top corners instead of being clipped. */
+body .heroes-unbound-d10.hcp-theme-saturday form.hcp .hcp-box { border-radius: 12px; flex-shrink: 0; }
+body .heroes-unbound-d10.hcp-theme-saturday form.hcp .hcp-box > .hcp-hd:first-child { border-radius: 9px 9px 0 0; }
+body .heroes-unbound-d10.hcp-theme-saturday form.hcp .hcp-inplay { border-radius: 0; }
+body .heroes-unbound-d10.hcp-theme-saturday form.hcp .hcp-inplay-label { border-radius: 0; }
+body .heroes-unbound-d10.hcp-theme-saturday form.hcp input.hcp-name { letter-spacing: 2px; }
+
+/* Cyberpunk / Near Future: cold light stock, black banner with scan lines,
+   neon cyan name, magenta notes, techno lettering. */
+body .heroes-unbound-d10.hcp-theme-cyber form.hcp {
+    --hcp-paper: #F2F4F7;
+    --hcp-ink: #0B0D12;
+    --hcp-banner: #0B0D12;
+    --hcp-blue: #C2006A;
+    --hcp-head: #161B26;
+    --hcp-tint: #E6EAF0;
+    --hcp-muted: #5B6475;
+    --hcp-off: #E0115F;
+    --hcp-name-ink: #00E5FF;
+    --hcp-name-shadow: 0 0 8px rgba(0, 229, 255, 0.6), 3px 0 0 #FF2A6D;
+    --hcp-head-ink: #00E5FF;
+    --hcp-banner-ink: #E6EAF0;
+    --hcp-font-name: 'Orbitron', sans-serif;
+    --hcp-font-head: 'Orbitron', sans-serif;
+    --hcp-head-style: normal;
+    --hcp-head-weight: 700;
+    --hcp-head-spacing: 2px;
+    --hcp-font-body: 'Chakra Petch', sans-serif;
+    --hcp-body-weight: 600;
+    --hcp-line: 2px;
+    --hcp-line-thin: 1px;
+    --hcp-banner-image:
+        repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.08) 0 1px, transparent 1px 4px),
+        linear-gradient(90deg, transparent 60%, rgba(255, 42, 109, 0.35));
+    --hcp-banner-size: 100% 100%;
+    --hcp-head-image: linear-gradient(90deg, transparent 85%, rgba(0, 229, 255, 0.25));
+    --hcp-head-size: 100% 100%;
+    --hcp-box-shadow: 3px 3px 0 #00B8CC;
+}
+body .heroes-unbound-d10.hcp-theme-cyber form.hcp input.hcp-name { font-weight: 800 !important; letter-spacing: 3px; font-size: 44px !important; }
+body .heroes-unbound-d10.hcp-theme-cyber form.hcp .hcp-hd { font-size: 17px; }
+
+/* Print -------------------------------------------------------------------- */
+@media print {
+    /* Fitted boxes re-measure at the print width. */
+    body .heroes-unbound-d10 form.hcp textarea.hcp-fit { height: auto !important; field-sizing: content; }
+    /* Undo the on-screen scroll box so the whole sheet reaches the printer. */
+    body .heroes-unbound-d10.hcp-sheet .window-content {
+        overflow: visible !important;
+        height: auto !important;
+        max-height: none !important;
+    }
+    body .heroes-unbound-d10 form.hcp { padding: 0; gap: 10px; min-height: 0; }
+    body .heroes-unbound-d10 form.hcp .hcp-banner-tools .hcp-tool,
+    body .heroes-unbound-d10 form.hcp .hcp-add,
+    body .heroes-unbound-d10 form.hcp .hcp-roll,
+    body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-roll-icon,
+    body .heroes-unbound-d10 form.hcp .hcp-desc .hu-omni-dismiss,
+    body .heroes-unbound-d10 form.hcp .hcp-drag,
+    body .heroes-unbound-d10 form.hcp .hcp-controls,
+    body .heroes-unbound-d10 form.hcp .hcp-stepper,
+    body .heroes-unbound-d10 form.hcp .hcp-rollers,
+    body .heroes-unbound-d10 form.hcp .hcp-notes,
+    body .heroes-unbound-d10 form.hcp .hcp-radio input:not(:checked),
+    body .heroes-unbound-d10 form.hcp .hcp-radio:has(input:not(:checked)) {
+        display: none !important;
+    }
+    /* A textarea keeps its on-screen height when the page narrows, so print
+       the statements as plain text instead. */
+    body .heroes-unbound-d10 form.hcp .hcp-statement textarea { display: none !important; }
+    body .heroes-unbound-d10 form.hcp .hcp-st-print { display: block !important; flex: 1; line-height: 1.35; }
+    body .heroes-unbound-d10 form.hcp .hcp-inplay {
+        position: static !important;
+        margin: 0 !important;
+        border-width: 2.5px !important;
+        box-shadow: none !important;
+    }
+    body .heroes-unbound-d10 form.hcp .hcp-banner,
+    body .heroes-unbound-d10 form.hcp .hcp-hd,
+    body .heroes-unbound-d10 form.hcp .hcp-inplay-label,
+    body .heroes-unbound-d10 form.hcp .hcp-balance,
+    body .heroes-unbound-d10 form.hcp input[type="checkbox"] {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    /* Compact print: the same layout, tightened so a typical hero fits on
+       one Letter page. Screen sizes are untouched. */
+    body .heroes-unbound-d10 form.hcp { font-size: 12px; gap: 8px; }
+    body .heroes-unbound-d10 form.hcp .hcp-banner { padding: 2px 12px; }
+    body .heroes-unbound-d10 form.hcp input.hcp-name { font-size: 40px !important; line-height: 1.05; }
+    body .heroes-unbound-d10 form.hcp .hcp-top { gap: 10px; }
+    body .heroes-unbound-d10 form.hcp .hcp-portrait-box { flex-basis: 170px; }
+    body .heroes-unbound-d10 form.hcp .hcp-top-right { gap: 8px; }
+    body .heroes-unbound-d10 form.hcp .hcp-cell { padding: 3px 6px; }
+    body .heroes-unbound-d10 form.hcp .hcp-label { font-size: 11px; }
+    body .heroes-unbound-d10 form.hcp .hcp-hd { font-size: 14px; padding: 3px 8px; }
+    body .heroes-unbound-d10 form.hcp .hcp-statements { padding: 2px 8px 3px; }
+    body .heroes-unbound-d10 form.hcp .hcp-statement { padding: 2px 0; }
+    body .heroes-unbound-d10 form.hcp .hcp-colheads { height: 15px; }
+    body .heroes-unbound-d10 form.hcp .hcp-attr-row { height: 23px; font-size: 13px; }
+    body .heroes-unbound-d10 form.hcp input.hcp-dice { font-size: 13px !important; }
+    body .heroes-unbound-d10 form.hcp .hcp-lm { padding: 3px 8px; gap: 2px; }
+    body .heroes-unbound-d10 form.hcp .hcp-columns { gap: 10px; }
+    body .heroes-unbound-d10 form.hcp .hcp-col { gap: 8px; }
+    body .heroes-unbound-d10 form.hcp .hcp-list { padding: 1px 0; }
+    body .heroes-unbound-d10 form.hcp .hcp-item { padding: 2px 6px 2px 2px; }
+    body .heroes-unbound-d10 form.hcp .hcp-item-main { gap: 4px; }
+    body .heroes-unbound-d10 form.hcp .hcp-item-name { line-height: 1.2; }
+    body .heroes-unbound-d10 form.hcp .hcp-rating { font-size: 13px; }
+    body .heroes-unbound-d10 form.hcp .hcp-desc { margin: 0 0 0 16px; line-height: 1.2; }
+    body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-form { margin-top: 1px !important; }
+    body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-forms,
+    body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-name,
+    body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-note,
+    body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-loose { line-height: 1.2 !important; }
+    body .heroes-unbound-d10 form.hcp .hcp-inplay-label { font-size: 26px; padding: 4px 12px; }
+    body .heroes-unbound-d10 form.hcp .hcp-inplay-body { padding: 5px 10px; }
+    /* The balance ledger is a build tool, not play. */
+    body .heroes-unbound-d10 form.hcp .hcp-balance,
+    body .heroes-unbound-d10 form.hcp .hcp-checks,
+    body .heroes-unbound-d10 form.hcp .hcp-lm-delete { display: none !important; }
+
+    /* Column headings: the dice icons and the Current arrows don't print, so
+       take their room out of the headings too and centre Current. */
+    body .heroes-unbound-d10 form.hcp .hcp-roll-spacer { display: none !important; }
+    body .heroes-unbound-d10 form.hcp .hcp-current { flex-basis: 40px; }
+    body .heroes-unbound-d10 form.hcp .hcp-colhead-cur { flex-basis: 40px; }
+
+    /* Fatigue prints blank, to be marked by hand. */
+    /* Current, Action Dice Saved and Rally Used print blank too. */
+    body .heroes-unbound-d10 form.hcp .hcp-current input.hcp-dice,
+    body .heroes-unbound-d10 form.hcp .hcp-inplay-field input.hcp-dice { color: transparent !important; }
+    body .heroes-unbound-d10 form.hcp input[type="checkbox"].hcp-rally:checked {
+        background: var(--hcp-paper) !important;
+        border-color: var(--hcp-ink) !important;
+    }
+    body .heroes-unbound-d10 form.hcp input[type="checkbox"].fatigue-box:checked {
+        background: var(--hcp-paper) !important;
+        border-color: var(--hcp-ink) !important;
+    }
+
+    /* Long lists may run onto the next page, but never mid-item. */
+    body .heroes-unbound-d10 form.hcp .hcp-top,
+    body .heroes-unbound-d10 form.hcp .hcp-item,
+    body .heroes-unbound-d10 form.hcp .hcp-hd,
+    body .heroes-unbound-d10 form.hcp .hcp-balance,
+    body .heroes-unbound-d10 form.hcp .hcp-inplay { break-inside: avoid; }
+    body .heroes-unbound-d10 form.hcp .hcp-hd { break-after: avoid; }
+}
+
+/* Classic hero sheet print (9.42.0): Current prints blank, like Fatigue, so
+   players can mark it by hand. */
+@media print {
+    .heroes-unbound-d10.hero .pdf-resistances .pdf-current {
+        color: transparent !important;
+    }
 }

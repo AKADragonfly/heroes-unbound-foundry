@@ -1,0 +1,90 @@
+<form class="{{cssClass}} hcp hcp-crowd" autocomplete="off">
+    {{!-- Comic Page Solo / Group sheet (experimental). Same data and
+         data-action hooks as crowd-sheet.hbs; shares the hcp-* styles and
+         themes. --}}
+
+    {{!-- Banner --}}
+    <div class="hcp-box hcp-banner">
+        <input class="hcp-name" type="text" name="name" value="{{actor.name}}" placeholder="CHARACTER NAME">
+        <div class="hcp-banner-tools">
+            <a class="hcp-tool pdf-edit-toggle" data-action="toggleEditMode" title="Toggle Edit Mode"><i class="fas fa-lock"></i></a>
+            <a class="hcp-tool" data-action="printSheet" title="Export to PDF"><i class="fas fa-print"></i></a>
+        </div>
+    </div>
+
+    <div class="hcp-top">
+        <div class="hcp-box hcp-portrait-box hcp-portrait-sm">
+            <img class="hcp-portrait profile-img" src="{{actor.img}}" data-action="editImage" alt="{{actor.name}}" title="Click to change. Best fit: 4:5 (e.g. 720 × 900) pixels; keep the subject centred, since the frame crops to fill.">
+        </div>
+        <div class="hcp-top-right">
+            <div class="hcp-box hcp-info">
+                <div class="hcp-cell hcp-cell-l hcp-cell-last">
+                    <span class="hcp-label">Team Name:</span>
+                    <textarea class="hcp-info-input hcp-fit hcp-oneline" name="system.title" rows="1">{{system.title}}</textarea>
+                </div>
+                <div class="hcp-cell hcp-cell-last">
+                    <span class="hcp-label">Type:</span>
+                    <select name="system.actorType" class="hcp-select">
+                        <option value="supporting-cast" {{#if (eq system.actorType 'supporting-cast')}}selected{{/if}}>Solo</option>
+                        <option value="crowd" {{#if (eq system.actorType 'crowd')}}selected{{/if}}>Group</option>
+                    </select>
+                    {{#if (eq system.actorType 'crowd')}}
+                    <span class="hcp-readout">
+                        <input type="number" class="hcp-xp" name="system.crowdSize" value="{{system.crowdSize}}" min="2" title="Individuals in the Group"> individuals
+                    </span>
+                    {{/if}}
+                </div>
+            </div>
+
+            <div class="hcp-box">
+                <div class="hcp-hd">Rating</div>
+                <div class="hcp-rating-box">
+                    <div class="hcp-colheads">
+                        <span class="hcp-attr-name"></span>
+                        <span class="hcp-roll-spacer"></span>
+                        <span class="hcp-colhead">Max</span>
+                        <span class="hcp-colhead hcp-colhead-cur">Current</span>
+                    </div>
+                    <div class="hcp-attr-row">
+                        <span class="hcp-attr-name">Rating</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="rating" data-key="Rating" data-value="{{system.rating.current}}" title="Quick Roll Rating"><i class="fas {{dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.rating.max" value="{{system.rating.max}}" placeholder="2D" title="Max">
+                        <span class="hcp-current">
+                            <input type="text" class="hcp-dice" name="system.rating.current" value="{{system.rating.current}}" placeholder="2D" title="Current">
+                            <span class="hcp-stepper">
+                                <a class="dice-step" data-field="system.rating.current" data-dir="up" title="+1D"><i class="fas fa-caret-up"></i></a>
+                                <a class="dice-step" data-field="system.rating.current" data-dir="down" title="-1D"><i class="fas fa-caret-down"></i></a>
+                            </span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hcp-box">
+                <div class="hcp-hd">Connected To</div>
+                <div class="hcp-textbox">
+                    <textarea class="hu-autogrow" name="system.relationship" rows="2" placeholder="Who this character is tied to, and how">{{system.relationship}}</textarea>
+                    <div class="hcp-st-print">{{system.relationship}}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{> "systems/heroes-unbound-d10/templates/sheets/actor/parts/hcp-qualities.hbs"}}
+
+    <details class="hcp-box hcp-notes">
+        <summary class="hcp-notes-title">Notes</summary>
+        <textarea name="system.notes" rows="6" placeholder="Additional notes...">{{system.notes}}</textarea>
+    </details>
+
+    <div class="hcp-box hcp-inplay">
+        <div class="hcp-inplay-label">In Play</div>
+        <div class="hcp-inplay-body">
+            <div class="hcp-rollers">
+                <button type="button" class="hcp-roller" data-action="rollAction">Action</button>
+                <button type="button" class="hcp-roller" data-action="rollAttack">Attack</button>
+                <button type="button" class="hcp-roller" data-action="rollDefense">Defense</button>
+            </div>
+        </div>
+    </div>
+</form>

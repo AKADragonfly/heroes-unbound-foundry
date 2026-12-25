@@ -4,7 +4,8 @@
       "baseops": "Base of Operations",
       "hero": "Hero",
       "crowd": "Solo/Group",
-      "vehicle": "Vehicle"
+      "vehicle": "Vehicle",
+      "hazard": "Hazard"
     }
   },
   "HUD10": {
@@ -12,7 +13,8 @@
     "Actor": {
       "Hero": "Hero",
       "Crowd": "Solo/Group",
-      "Base": "Base of Operations"
+      "Base": "Base of Operations",
+      "Hazard": "Hazard"
     },
     "Item": {
       "Situation": "Situation",
@@ -28,7 +30,12 @@
         "Resistances": "Resistances",
         "Specializations": "Distinctions",
         "Powers": "Powers"
-      }
+      },
+      "HeroComic": "Heroes Unbound — Hero",
+      "BaseComic": "Heroes Unbound — Base",
+      "VehicleComic": "Heroes Unbound — Vehicle",
+      "CrowdComic": "Heroes Unbound — Solo/Group",
+      "HazardComic": "Heroes Unbound — Hazard"
     }
   }
 }

@@ -6,60 +6,87 @@
     </header>
 
     <section class="sheet-body">
-        <div class="form-group">
-            <label>Rating:</label>
-            <input type="text" name="system.rating" value="{{system.rating}}" placeholder="The dice value used in play"/>
-        </div>
-
-        <div class="form-group">
-            <label>Allocation:</label>
-            <input type="text" name="system.allocation" value="{{system.allocation}}" placeholder="The creation cost (includes advantages/limitations)"/>
-        </div>
-
-        <div class="form-group">
-            <label class="checkbox">
-                <input type="checkbox" name="system.hasUses" {{#if system.hasUses}}checked{{/if}}/>
-                Show rating checkboxes on sheet (e.g. Super Speed)
-            </label>
-        </div>
-
-        <div class="form-group">
-            <label class="checkbox">
-                <input type="checkbox" name="system.knockback" {{#if system.knockback}}checked{{/if}}/>
-                Kinetic &mdash; generates KB
-            </label>
-        </div>
-
-        <div class="form-group hu-kb-enhanced">
-            <label>Enhanced KB:</label>
-            <input type="number" name="system.knockbackEnhanced" value="{{system.knockbackEnhanced}}"
-                   min="0" max="10" step="1" placeholder="0"
-                   title="Dice in the Enhanced Knockback Advantage. Each die doubles the distance."/>
-        </div>
-
-        <div class="form-group">
-            <label>Description:</label>
-            <textarea name="system.description" rows="10" placeholder="Type the description here. See the formatting guide below.">{{system.description}}</textarea>
-        </div>
-
-        <div class="hu-format-help hu-format-help-2col">
-            <div class="hu-format-col">
-                <div class="hu-format-help-title">Formatting guide</div>
-                <ul class="hu-format-help-list">
-                    <li><code>*italic*</code>, <code>**bold**</code>, <code>***bold italic***</code></li>
-                    <li><code>&amp;nbsp;</code> &rarr; a non-breaking space (for manual spacing)</li>
-                    <li>Press <strong>Enter</strong> for a new line</li>
-                </ul>
+        <div class="hu-pair">
+            <div class="form-group">
+                <label>Rating:</label>
+                <input type="text" name="system.rating" value="{{system.rating}}" title="The dice value used in play"/>
             </div>
-            <div class="hu-format-col">
-                <div class="hu-format-help-title">Forms &amp; sub-powers (e.g. Multiform)</div>
-                <ul class="hu-format-help-list">
-                    <li><code># Form Name</code> &rarr; a form header (e.g. <code># Fairy Form</code>)</li>
-                    <li><code>Power Name :: 3D</code> &rarr; a sub-power with a rollable dice box</li>
-                    <li><code>Power Name ::: 3D</code> &rarr; a non-rollable box (display only)</li>
-                    <li><code>&gt; note text</code> &rarr; a small grey note under a power</li>
-                    <li>A bare <code>(*)</code> is fine and won't be italicized</li>
-                </ul>
+            <div class="form-group">
+                <label>Allocation:</label>
+                <input type="text" name="system.allocation" value="{{system.allocation}}" title="The creation cost (includes Advantages and Limitations)"/>
+            </div>
+        </div>
+
+        <div class="hu-options">
+            <span class="hu-options-label">Options:</span>
+            <label class="checkbox" title="Show one checkbox per die on the sheet, e.g. Super Speed's Seize the Panel uses">
+                <input type="checkbox" name="system.hasUses" {{#if system.hasUses}}checked{{/if}}/> Use boxes
+            </label>
+            <label class="checkbox">
+                <input type="checkbox" name="system.knockback" class="hu-kinetic" {{#if system.knockback}}checked{{/if}}/> Kinetic (generates KB)
+            </label>
+            <label class="hu-kb-enhanced{{#unless system.knockback}} hu-hidden{{/unless}}" title="Dice in the Enhanced Knockback Advantage. Each die doubles the distance.">
+                Enhanced KB:
+                <input type="number" name="system.knockbackEnhanced" value="{{system.knockbackEnhanced}}" min="0" max="10" step="1"/>
+            </label>
+        </div>
+
+        <div class="form-group hu-desc-group">
+            <label>Description:</label>
+            <textarea name="system.description" class="hu-autogrow" rows="3" placeholder="Advantages, Limitations, Fictional Elements...">{{system.description}}</textarea>
+        </div>
+
+        <details class="hu-format-details">
+            <summary>Formatting help</summary>
+            <ul class="hu-format-help-list">
+                <li><code>*italic*</code>, <code>**bold**</code>, <code>***bold italic***</code></li>
+                <li><code>&amp;nbsp;</code> &rarr; a non-breaking space (for manual spacing)</li>
+                <li>Press <strong>Enter</strong> for a new line</li>
+            </ul>
+        </details>
+
+        <div class="hu-subpowers">
+            <div class="hu-subpowers-head">
+                <span class="hu-subpowers-title">Sub-Powers</span>
+            </div>
+            <ul class="hu-sp-help">
+                <li><strong>Combined Power:</strong> leave Form / Group empty and add one row per Mechanical Element with its rating. For Advantages bought once for the whole Power, add a row with no Name or Rating.</li>
+                <li><strong>Multiform:</strong> put each form's name in Form / Group, with its Powers as rows. The dot on the sheet picks the current form.</li>
+                <li><strong>Omni-Power:</strong> each Form / Group is one generated Power, and a row with none stands alone. Enter Cost only when it differs from the rating. Toggle Powers on and off on the sheet.</li>
+            </ul>
+            {{#if subPowers.length}}
+            <div class="hu-sp-grid hu-sp-labels{{#if isOmni}} hu-sp-omni{{/if}}">
+                <span>Form / Group</span><span>Name</span><span>Rating</span>{{#if isOmni}}<span title="Creation Dice cost, when it differs from the rating">Cost</span>{{/if}}<span title="Rollable: gets a dice icon on the sheet">Roll</span><span></span>
+            </div>
+            {{/if}}
+            {{#each subPowers}}
+            <div class="hu-sp-row" data-index="{{this.index}}">
+                <div class="hu-sp-grid{{#if ../isOmni}} hu-sp-omni{{/if}}">
+                    <input type="text" data-field="form" name="hu_sp.{{this.index}}.form" value="{{this.form}}"/>
+                    <input type="text" data-field="name" name="hu_sp.{{this.index}}.name" value="{{this.name}}"/>
+                    <input type="text" data-field="rating" name="hu_sp.{{this.index}}.rating" value="{{this.rating}}"/>
+                    {{#if ../isOmni}}<input type="text" data-field="cost" name="hu_sp.{{this.index}}.cost" value="{{this.cost}}" title="Creation Dice cost. Leave empty when it equals the rating."/>{{/if}}
+                    <input type="checkbox" data-field="rollable" name="hu_sp.{{this.index}}.rollable" {{#if this.rollable}}checked{{/if}} title="Rollable: gets a dice icon on the sheet"/>
+                    <span class="hu-sp-controls">
+                        <a class="hu-sp-up" title="Move up"><i class="fas fa-arrow-up"></i></a>
+                        <a class="hu-sp-down" title="Move down"><i class="fas fa-arrow-down"></i></a>
+                        <a class="hu-sp-del" title="Delete"><i class="fas fa-trash"></i></a>
+                    </span>
+                </div>
+                <div class="hu-sp-second">
+                    <textarea class="hu-sp-notes hu-autogrow" data-field="notes" name="hu_sp.{{this.index}}.notes" rows="1" placeholder="Notes (Advantages, Protections...), one per line">{{this.notes}}</textarea>
+                    <div class="hu-sp-opts">
+                        <label title="Show one checkbox per die on the sheet"><input type="checkbox" data-field="hasUses" name="hu_sp.{{this.index}}.hasUses" {{#if this.hasUses}}checked{{/if}}/> Use boxes</label>
+                        <label><input type="checkbox" data-field="kinetic" name="hu_sp.{{this.index}}.kinetic" class="hu-kinetic" {{#if this.kinetic}}checked{{/if}}/> Kinetic</label>
+                        <label class="hu-kb-enhanced{{#unless this.kinetic}} hu-hidden{{/unless}}" title="Dice in the Enhanced Knockback Advantage. Each die doubles the distance.">Enh. KB
+                            <input type="number" data-field="kbEnhanced" name="hu_sp.{{this.index}}.kbEnhanced" value="{{this.kbEnhanced}}" min="0" max="10" step="1"/></label>
+                    </div>
+                </div>
+            </div>
+            {{/each}}
+            <div class="hu-sp-buttons">
+                <button type="button" class="hu-sp-add"><i class="fas fa-plus"></i> Add Sub-Power</button>
+                <button type="button" class="hu-sp-paste" title="Paste a block written as # Form / Name :: 3D / &gt; note lines"><i class="fas fa-paste"></i> Paste as text</button>
             </div>
         </div>
     </section>

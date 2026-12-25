@@ -1,0 +1,296 @@
+<form class="{{cssClass}} hcp" autocomplete="off">
+    {{!-- Comic Page hero sheet (experimental). Same data and the same
+         data-action hooks as hero-sheet.hbs; only the arrangement differs.
+         Every visual class is hcp-*, so neither the legacy pdf-* rules nor
+         the sheet themes reach into it. --}}
+
+    {{!-- Banner --}}
+    <div class="hcp-box hcp-banner">
+        <input class="hcp-name" type="text" name="name" value="{{actor.name}}" placeholder="HERO NAME">
+        <div class="hcp-banner-tools">
+            <label class="hcp-radio">
+                <input type="radio" name="system.isVillain" value="false" {{#unless system.isVillain}}checked{{/unless}}> Hero
+            </label>
+            <label class="hcp-radio">
+                <input type="radio" name="system.isVillain" value="true" {{#if system.isVillain}}checked{{/if}}> Villain
+            </label>
+            <a class="hcp-tool pdf-edit-toggle" data-action="toggleEditMode" title="Toggle Edit Mode"><i class="fas fa-lock"></i></a>
+            <a class="hcp-tool" data-action="printSheet" title="Export to PDF"><i class="fas fa-print"></i></a>
+        </div>
+    </div>
+
+    {{!-- Portrait + identity, statements, attributes --}}
+    <div class="hcp-top">
+        <div class="hcp-box hcp-portrait-box">
+            <img class="hcp-portrait profile-img" src="{{actor.img}}" data-action="editImage" alt="{{actor.name}}" title="Click to change. Best fit: tall, 4:7 (e.g. 600 × 1050) pixels; keep the subject centred, since the frame crops to fill.">
+        </div>
+        <div class="hcp-top-right">
+            <div class="hcp-box hcp-info">
+                <div class="hcp-cell hcp-cell-l">
+                    <span class="hcp-label">Real Name:</span>
+                    <textarea class="hcp-info-input hcp-fit hcp-oneline" name="system.realName" rows="1">{{system.realName}}</textarea>
+                </div>
+                <div class="hcp-cell">
+                    <span class="hcp-label">Creation Dice Pool:</span>
+                    <span class="hcp-readout">{{balanceLedger.creationPool}}D</span>
+                </div>
+                <div class="hcp-cell hcp-cell-l">
+                    <span class="hcp-label">Team Name:</span>
+                    <textarea class="hcp-info-input hcp-fit hcp-oneline" name="system.title" rows="1">{{system.title}}</textarea>
+                </div>
+                <div class="hcp-cell">
+                    <span class="hcp-label">XP / Advancement:</span>
+                    <span class="hcp-readout">
+                        <input class="hcp-xp" type="number" name="system.experience.value" value="{{#if system.experience.value}}{{system.experience.value}}{{else}}0{{/if}}" min="0" title="Experience Points">
+                        / {{balanceLedger.advancement}}D
+                    </span>
+                </div>
+                <div class="hcp-cell hcp-cell-wide hcp-total">
+                    <span class="hcp-label">Total Dice:</span>
+                    <span class="hcp-readout">{{balanceLedger.totalDice}}D</span>
+                </div>
+            </div>
+
+            <div class="hcp-box">
+                <div class="hcp-hd">Anchoring Statements</div>
+                <div class="hcp-statements">
+                    <div class="hcp-statement">
+                        <span>1)</span>
+                        <textarea class="hcp-fit" name="system.statements.first" rows="1" placeholder="First anchoring statement...">{{system.statements.first}}</textarea>
+                        <div class="hcp-st-print">{{system.statements.first}}</div>
+                    </div>
+                    <div class="hcp-statement">
+                        <span>2)</span>
+                        <textarea class="hcp-fit" name="system.statements.second" rows="1" placeholder="Second anchoring statement...">{{system.statements.second}}</textarea>
+                        <div class="hcp-st-print">{{system.statements.second}}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hcp-attrs">
+                <div class="hcp-apts">
+                    <div class="hcp-hd hcp-hd-bare">Aptitudes</div>
+                    <div class="hcp-colheads"></div>
+                    {{#each system.aptitudes as |apt key|}}
+                    <div class="hcp-attr-row">
+                        <span class="hcp-attr-name">{{uppercase key}}</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="aptitude" data-key="{{key}}" data-value="{{apt.max}}" title="Quick Roll {{uppercase key}}"><i class="fas {{dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.aptitudes.{{key}}.max" value="{{apt.max}}" data-dtype="String">
+                    </div>
+                    {{/each}}
+                </div>
+                <div class="hcp-res">
+                    <div class="hcp-hd hcp-hd-bare">
+                        <span>Resistances</span>
+                        {{#if anyFatigue}}
+                        <a class="hcp-tool" data-action="clearFatigue" title="End of scene: clear all Fatigue and restore those dice"><i class="fas fa-bed"></i></a>
+                        {{/if}}
+                    </div>
+                    <div class="hcp-colheads">
+                        <span class="hcp-attr-name"></span>
+                        <span class="hcp-roll-spacer"></span>
+                        <span class="hcp-colhead">Max</span>
+                        <span class="hcp-colhead hcp-colhead-cur">Current</span>
+                        <span class="hcp-colhead hcp-colhead-fat">Fatigue</span>
+                    </div>
+                    {{#each system.resistances as |res key|}}
+                    <div class="hcp-attr-row">
+                        <span class="hcp-attr-name">{{uppercase key}}</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="resistance" data-key="{{key}}" data-value="{{res.current}}" title="Quick Roll {{uppercase key}}"><i class="fas {{dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.resistances.{{key}}.max" value="{{res.max}}" data-dtype="String" title="Max">
+                        <span class="hcp-current">
+                            <input type="text" class="hcp-dice" name="system.resistances.{{key}}.current" value="{{res.current}}" data-dtype="String" title="Current">
+                            <span class="hcp-stepper">
+                                <a class="dice-step" data-field="system.resistances.{{key}}.current" data-dir="up" title="+1D"><i class="fas fa-caret-up"></i></a>
+                                <a class="dice-step" data-field="system.resistances.{{key}}.current" data-dir="down" title="-1D"><i class="fas fa-caret-down"></i></a>
+                            </span>
+                        </span>
+                        <span class="hcp-fatigue" title="Fatigue (recoverable with rest)">
+                            {{#each res.fatigueBoxes}}
+                            <input type="checkbox" class="fatigue-box" data-key="{{key}}" data-index="{{@index}}" {{#if this}}checked{{/if}}>
+                            {{/each}}
+                        </span>
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{!-- Two independent columns --}}
+    <div class="hcp-columns">
+        <div class="hcp-col">
+            <div class="hcp-box">
+                <div class="hcp-hd">
+                    <span>Lift &amp; Move</span>
+                    <a class="hcp-tool hcp-add" data-action="addMove" title="Add a movement type (Fly, Swim...)"><i class="fas fa-plus"></i></a>
+                </div>
+                <div class="hcp-lm">
+                    <div class="hcp-lm-row">
+                        <span class="hcp-lm-label">Lift:</span>
+                        <a class="hcp-lm-value" data-action="editLifting">{{#if system.lifting}}{{system.lifting}}{{else}}—{{/if}}</a>
+                    </div>
+                    <div class="hcp-lm-row">
+                        <span class="hcp-lm-label">Run:</span>
+                        <a class="hcp-lm-value" data-action="editMovement">{{#if system.movement}}{{system.movement}}{{else}}—{{/if}}</a>
+                    </div>
+                    {{#each system.moves as |move idx|}}
+                    <div class="hcp-lm-row">
+                        <span class="hcp-lm-label">{{move.label}}:</span>
+                        <a class="hcp-lm-value" data-action="editMove" data-index="{{idx}}">{{#if move.value}}{{move.value}}{{else}}—{{/if}}</a>
+                        <a class="hcp-tool hcp-lm-delete" data-action="deleteMove" data-index="{{idx}}" title="Delete"><i class="fas fa-trash"></i></a>
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+
+            <div class="hcp-box">
+                <div class="hcp-hd">
+                    <span>Situations</span>
+                    <a class="hcp-tool hcp-add" data-action="createItem" data-type="situation" title="Add Situation"><i class="fas fa-plus"></i></a>
+                </div>
+                <div class="hcp-list list-content">
+                    {{#each items.situation}}
+                    <div class="hcp-item list-row" data-item-id="{{this._id}}">
+                        <div class="hcp-item-main">
+                            <span class="hcp-drag drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></span>
+                            <a class="hcp-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                            {{#if (huRollableSituation this.name)}}
+                            <a class="hcp-roll" data-action="quickRoll" data-source="situation" data-key="{{this.name}}" data-value="{{this.system.value}}" title="Roll {{this.name}}"><i class="fas {{dieIcon}}"></i></a>
+                            {{/if}}
+                            <span class="hcp-rating">{{this.system.value}}</span>
+                            <span class="hcp-controls">
+                                <a class="hcp-tool" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>
+                                <a class="hcp-tool" data-action="deleteItem" title="Delete"><i class="fas fa-trash"></i></a>
+                            </span>
+                        </div>
+                        {{#if this.system.parsedDescription}}
+                        <div class="hcp-desc">{{{this.system.parsedDescription}}}</div>
+                        {{/if}}
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+
+        <div class="hcp-col">
+            <div class="hcp-box">
+                <div class="hcp-hd">
+                    <span>Distinctions</span>
+                    <a class="hcp-tool hcp-add" data-action="createItem" data-type="specialization" title="Add Distinction"><i class="fas fa-plus"></i></a>
+                </div>
+                <div class="hcp-list list-content">
+                    {{#each items.specialization}}
+                    <div class="hcp-item list-row" data-item-id="{{this._id}}">
+                        <div class="hcp-item-main">
+                            <span class="hcp-drag drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></span>
+                            <a class="hcp-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                            <span class="hcp-uses">
+                                {{#each this.system.uses}}
+                                <input type="checkbox" class="use-checkbox" data-item-id="{{../this._id}}" data-index="{{@index}}" {{#if this}}checked{{/if}}>
+                                {{/each}}
+                            </span>
+                            <span class="hcp-rating">{{this.system.rating}}</span>
+                            <span class="hcp-controls">
+                                <a class="hcp-tool" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>
+                                <a class="hcp-tool" data-action="deleteItem" title="Delete"><i class="fas fa-trash"></i></a>
+                            </span>
+                        </div>
+                        {{#if this.system.parsedDescription}}
+                        <div class="hcp-desc">{{{this.system.parsedDescription}}}</div>
+                        {{/if}}
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+
+            <div class="hcp-box">
+                <div class="hcp-hd">
+                    <span>Powers &amp; Resources</span>
+                    <a class="hcp-tool hcp-add" data-action="createItem" data-type="power" title="Add Power"><i class="fas fa-plus"></i></a>
+                </div>
+                <div class="hcp-list list-content">
+                    {{#each items.power}}
+                    <div class="hcp-item list-row" data-item-id="{{this._id}}">
+                        <div class="hcp-item-main">
+                            <span class="hcp-drag drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></span>
+                            <a class="hcp-item-name" data-action="editItem">{{{formatItemName this.name}}}</a>
+                            {{#if this.system.hasUses}}
+                            <span class="hcp-uses">
+                                {{#each this.system.uses}}
+                                <input type="checkbox" class="use-checkbox" data-item-id="{{../this._id}}" data-index="{{@index}}" {{#if this}}checked{{/if}}>
+                                {{/each}}
+                            </span>
+                            {{/if}}
+                            {{#if this.system.rating}}
+                            {{#if (huRollablePower this.name)}}
+                            <a class="hcp-roll" data-action="quickRoll" data-source="power" data-key="{{this.name}}" data-value="{{this.system.rating}}" title="Quick Roll {{this.name}}"><i class="fas {{dieIcon}}"></i></a>
+                            {{/if}}
+                            <span class="hcp-rating">{{this.system.rating}}</span>
+                            {{/if}}
+                            <span class="hcp-controls">
+                                <a class="hcp-tool" data-action="editItem" title="Edit"><i class="fas fa-edit"></i></a>
+                                <a class="hcp-tool" data-action="deleteItem" title="Delete"><i class="fas fa-trash"></i></a>
+                            </span>
+                        </div>
+                        {{#if this.system.parsedDescription}}
+                        <div class="hcp-desc">{{{this.system.parsedDescription}}}</div>
+                        {{/if}}
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{!-- Notes --}}
+    <details class="hcp-box hcp-notes">
+        <summary class="hcp-notes-title">Notes</summary>
+        <textarea name="system.notes" rows="6" placeholder="Additional notes...">{{system.notes}}</textarea>
+    </details>
+
+    {{!-- Balance bar: the two totals that must match come first --}}
+    <div class="hcp-box hcp-balance {{#if balanceLedger.balanced}}is-balanced{{else}}is-unbalanced{{/if}}">
+        <span class="hcp-ledger {{#unless balanceLedger.buildBalanced}}ledger-off{{/unless}}">
+            <span class="hcp-ledger-total">Build <strong>{{balanceLedger.build.sum}}D</strong></span>
+            <span class="hcp-ledger-parts">(Apt {{balanceLedger.build.aptitudes}} &middot; Res {{balanceLedger.build.resistances}} &middot; Dist {{balanceLedger.build.distinctions}} &middot; Pow {{balanceLedger.build.powers}})</span>
+        </span>
+        <span class="hcp-ledger-divider"></span>
+        <span class="hcp-ledger {{#unless balanceLedger.situationsBalanced}}ledger-off{{/unless}}">
+            <span class="hcp-ledger-total">Situations <strong>{{balanceLedger.situations.sum}}D</strong></span>
+            <span class="hcp-ledger-parts">(Sit {{balanceLedger.situations.situations}} &middot; Adv {{balanceLedger.situations.xp}})</span>
+        </span>
+        <span class="hcp-ledger-divider"></span>
+        {{#if balanceLedger.balanced}}
+        <span class="hcp-flag" title="Both totals equal Total Dice ({{balanceLedger.totalDice}}D)">&#10003; Balanced &middot; {{balanceLedger.totalDice}}D</span>
+        {{else}}
+        <span class="hcp-flag hcp-flag-off" title="Both totals should equal Total Dice ({{balanceLedger.totalDice}}D)">&#10007; Off &middot; target {{balanceLedger.totalDice}}D</span>
+        {{/if}}
+    </div>
+    {{#if buildWarnings.length}}
+    <div class="hcp-box hcp-checks" role="status">
+        <div class="hcp-checks-title">Build checks</div>
+        <ul>
+            {{#each buildWarnings}}<li>{{this}}</li>{{/each}}
+        </ul>
+    </div>
+    {{/if}}
+
+    {{!-- In Play bar (sticky to the bottom of the window on screen) --}}
+    <div class="hcp-box hcp-inplay">
+        <div class="hcp-inplay-label">In Play</div>
+        <div class="hcp-inplay-body">
+            <div class="hcp-rollers">
+                <button type="button" class="hcp-roller" data-action="rollAction">Action</button>
+                <button type="button" class="hcp-roller" data-action="rollAttack">Attack</button>
+                <button type="button" class="hcp-roller" data-action="rollDefense">Defense</button>
+            </div>
+            <label class="hcp-inplay-field">Action Dice Saved:
+                <input type="text" class="hcp-dice" name="system.actionDice.value" value="{{#if system.actionDice.value}}{{system.actionDice.value}}{{else}}0D{{/if}}">
+            </label>
+            <label class="hcp-inplay-field">Rally Used:
+                <input type="checkbox" class="hcp-rally" name="system.rallyUsed" {{#if system.rallyUsed}}checked{{/if}}>
+            </label>
+        </div>
+    </div>
+</form>

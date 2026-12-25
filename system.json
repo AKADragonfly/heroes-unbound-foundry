@@ -1,7 +1,7 @@
 {
   "id": "heroes-unbound-d10",
   "title": "Heroes Unbound!",
-  "version": "9.34.0",
+  "version": "9.51.0",
   "description": "Character sheet system for Heroes Unbound! — a dice-pool superhero RPG",
   "authors": [
     {
@@ -95,6 +95,44 @@
           ],
           "weight": 700,
           "style": "normal"
+        }
+      ]
+    },
+    "Archivo Black": {
+      "editor": true,
+      "fonts": [
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/archivo-black-latin-400-normal.woff2"
+          ],
+          "weight": 400,
+          "style": "normal"
+        }
+      ]
+    },
+    "Comic Neue": {
+      "editor": true,
+      "fonts": [
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/comic-neue-latin-400-normal.woff2"
+          ],
+          "weight": 400,
+          "style": "normal"
+        },
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/comic-neue-latin-700-normal.woff2"
+          ],
+          "weight": 700,
+          "style": "normal"
+        },
+        {
+          "urls": [
+            "systems/heroes-unbound-d10/fonts/comic-neue-latin-700-italic.woff2"
+          ],
+          "weight": 700,
+          "style": "italic"
         }
       ]
     }

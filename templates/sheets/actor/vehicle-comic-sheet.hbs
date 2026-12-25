@@ -1,0 +1,153 @@
+<form class="{{cssClass}} hcp hcp-vehicle" autocomplete="off">
+    {{!-- Comic Page vehicle sheet (experimental). Same data and data-action
+         hooks as vehicle-sheet.hbs, laid out like the Comic Page hero sheet.
+         Shares the hcp-* styles and themes. --}}
+
+    {{!-- Banner --}}
+    <div class="hcp-box hcp-banner">
+        <input class="hcp-name" type="text" name="name" value="{{actor.name}}" placeholder="VEHICLE NAME">
+        <div class="hcp-banner-tools">
+            <label class="hcp-radio">
+                <input type="checkbox" name="system.hasAI" {{#if system.hasAI}}checked{{/if}}> Sentient
+            </label>
+            <a class="hcp-tool pdf-edit-toggle" data-action="toggleEditMode" title="Toggle Edit Mode"><i class="fas fa-lock"></i></a>
+            <a class="hcp-tool" data-action="printSheet" title="Export to PDF"><i class="fas fa-print"></i></a>
+        </div>
+    </div>
+
+    {{!-- Portrait + identity, Size and Defenses, attributes --}}
+    <div class="hcp-top">
+        <div class="hcp-box hcp-portrait-box">
+            <img class="hcp-portrait profile-img" src="{{actor.img}}" data-action="editImage" alt="{{actor.name}}" title="Click to change. Best fit: tall, 4:7 (e.g. 600 × 1050) pixels; keep the subject centred, since the frame crops to fill.">
+        </div>
+        <div class="hcp-top-right">
+            <div class="hcp-box hcp-info">
+                <div class="hcp-cell hcp-cell-l">
+                    <span class="hcp-label">Owner:</span>
+                    <textarea class="hcp-info-input hcp-fit hcp-oneline" name="system.owner" rows="1">{{system.owner}}</textarea>
+                </div>
+                <div class="hcp-cell">
+                    <span class="hcp-label" title="Each 1D of Creation Dice buys 5D of Resource Dice">Resource Dice:</span>
+                    <span class="hcp-readout">{{system.creationPool.total}}D</span>
+                </div>
+                <div class="hcp-cell hcp-cell-l hcp-cell-last">
+                    <span class="hcp-label">Team Name:</span>
+                    <textarea class="hcp-info-input hcp-fit hcp-oneline" name="system.title" rows="1">{{system.title}}</textarea>
+                </div>
+                <div class="hcp-cell hcp-cell-last hcp-budget hcp-budget-{{budgetStatus.type}}">
+                    <span class="hcp-readout">{{budgetStatus.message}}</span>
+                </div>
+            </div>
+
+            <div class="hcp-box">
+                <div class="hcp-hd">Size &amp; Defenses</div>
+                <div class="hcp-sd">
+                    <div class="hcp-sd-row">
+                        <span class="hcp-attr-name">Size</span>
+                        <span class="hcp-roll-spacer"></span>
+                        <input type="text" class="hcp-dice {{#if (eq system.size.scale 'human-scale')}}hcp-dice-off{{/if}}" name="system.size.dice" value="{{system.size.dice}}" placeholder="0D" {{#if (eq system.size.scale 'human-scale')}}readonly{{/if}}>
+                        <select name="system.size.scale" class="hcp-select">
+                            <option value="small" {{#if (eq system.size.scale 'small')}}selected{{/if}}>Small</option>
+                            <option value="human-scale" {{#if (eq system.size.scale 'human-scale')}}selected{{/if}}>Average</option>
+                            <option value="large" {{#if (eq system.size.scale 'large')}}selected{{/if}}>Large</option>
+                        </select>
+                        {{#if system.size.uses}}
+                        <span class="hcp-uses">
+                            {{#each system.size.uses}}
+                            <input type="checkbox" class="size-use-checkbox" data-index="{{@index}}" {{#if this}}checked{{/if}}>
+                            {{/each}}
+                        </span>
+                        {{/if}}
+                    </div>
+                    <div class="hcp-sd-row">
+                        <span class="hcp-attr-name">Physical Defense</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="defense" data-key="Physical Defense" data-value="{{system.defenses.physicalDefense.value}}" title="Quick Roll Physical Defense"><i class="fas {{dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.defenses.physicalDefense.value" value="{{system.defenses.physicalDefense.value}}" placeholder="1D">
+                    </div>
+                    <div class="hcp-sd-row">
+                        <span class="hcp-attr-name">Security</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="defense" data-key="Security" data-value="{{system.defenses.security.value}}" title="Quick Roll Security"><i class="fas {{dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.defenses.security.value" value="{{system.defenses.security.value}}" placeholder="1D">
+                    </div>
+                </div>
+            </div>
+
+            <div class="hcp-attrs">
+                <div class="hcp-apts">
+                    <div class="hcp-hd hcp-hd-bare">Aptitudes</div>
+                    <div class="hcp-colheads"></div>
+                    <div class="hcp-attr-row">
+                        <span class="hcp-attr-name">MIGHT</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="aptitude" data-key="Might" data-value="{{system.aptitudes.might.value}}" title="Quick Roll Might"><i class="fas {{dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.aptitudes.might.value" value="{{system.aptitudes.might.value}}" placeholder="0D">
+                    </div>
+                    <div class="hcp-attr-row">
+                        <span class="hcp-attr-name">DEXTERITY</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="aptitude" data-key="Dexterity" data-value="{{system.aptitudes.dexterity.value}}" title="Quick Roll Dexterity"><i class="fas {{dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.aptitudes.dexterity.value" value="{{system.aptitudes.dexterity.value}}" placeholder="0D">
+                    </div>
+                    {{#if system.hasAI}}
+                    <div class="hcp-attr-row">
+                        <span class="hcp-attr-name">INTELLECT</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="aptitude" data-key="Intellect" data-value="{{system.aptitudes.intellect.value}}" title="Quick Roll Intellect"><i class="fas {{dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.aptitudes.intellect.value" value="{{system.aptitudes.intellect.value}}" placeholder="0D">
+                    </div>
+                    <div class="hcp-attr-row">
+                        <span class="hcp-attr-name">PRESENCE</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="aptitude" data-key="Presence" data-value="{{system.aptitudes.presence.value}}" title="Quick Roll Presence"><i class="fas {{dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.aptitudes.presence.value" value="{{system.aptitudes.presence.value}}" placeholder="0D">
+                    </div>
+                    {{/if}}
+                </div>
+                <div class="hcp-res">
+                    <div class="hcp-hd hcp-hd-bare"><span>Resistances</span></div>
+                    <div class="hcp-colheads">
+                        <span class="hcp-attr-name"></span>
+                        <span class="hcp-roll-spacer"></span>
+                        <span class="hcp-colhead">Max</span>
+                        <span class="hcp-colhead hcp-colhead-cur">Current</span>
+                    </div>
+                    {{#each resistanceRows as |r|}}
+                    <div class="hcp-attr-row">
+                        <span class="hcp-attr-name">{{r.label}}</span>
+                        <a class="hcp-roll" data-action="quickRoll" data-source="resistance" data-key="{{r.title}}" data-value="{{r.current}}" title="Quick Roll {{r.title}}"><i class="fas {{@root.dieIcon}}"></i></a>
+                        <input type="text" class="hcp-dice" name="system.resistances.{{r.key}}.max" value="{{r.max}}" placeholder="0D" title="Max">
+                        <span class="hcp-current">
+                            <input type="text" class="hcp-dice" name="system.resistances.{{r.key}}.current" value="{{r.current}}" data-dtype="String" title="Current">
+                            <span class="hcp-stepper">
+                                <a class="dice-step" data-field="system.resistances.{{r.key}}.current" data-dir="up" title="+1D"><i class="fas fa-caret-up"></i></a>
+                                <a class="dice-step" data-field="system.resistances.{{r.key}}.current" data-dir="down" title="-1D"><i class="fas fa-caret-down"></i></a>
+                            </span>
+                        </span>
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{!-- Two independent columns --}}
+    <div class="hcp-columns">
+        <div class="hcp-col">
+            <div class="hcp-box">
+                <div class="hcp-hd">Lift &amp; Move</div>
+                <div class="hcp-lm">
+                    <div class="hcp-lm-row">
+                        <span class="hcp-lm-label">Lift:</span>
+                        <a class="hcp-lm-value" data-action="editLifting">{{#if system.lifting}}{{system.lifting}}{{else}}—{{/if}}</a>
+                    </div>
+                    <div class="hcp-lm-row">
+                        <span class="hcp-lm-label">Move:</span>
+                        <a class="hcp-lm-value" data-action="editMovement">{{#if system.movement}}{{system.movement}}{{else}}—{{/if}}</a>
+                    </div>
+                </div>
+            </div>
+            {{> "systems/heroes-unbound-d10/templates/sheets/actor/parts/hcp-distinctions.hbs"}}
+        </div>
+        <div class="hcp-col">
+            {{> "systems/heroes-unbound-d10/templates/sheets/actor/parts/hcp-powers.hbs"}}
+        </div>
+    </div>
+
+    {{> "systems/heroes-unbound-d10/templates/sheets/actor/parts/hcp-footer.hbs"}}
+</form>

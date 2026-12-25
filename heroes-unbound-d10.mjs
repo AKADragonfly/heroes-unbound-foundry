@@ -157,43 +157,25 @@ function applyMaxDeltaToCurrent(actor, formData, keys, parseDice) {
  * Adds a Theme control to an actor sheet's title bar. Shared by all four sheet
  * classes rather than duplicated into each.
  */
+/** True for any of the Comic Page sheet classes. */
+function huIsComicSheet(sheet) {
+  if (sheet?.options?.classes?.includes?.('hcp-sheet')) return true;
+  return !!sheet?.element?.[0]?.classList?.contains?.('hcp-sheet');
+}
+
 function huAddThemeHeaderButton(sheet, buttons) {
-  if (!sheet.actor?.isOwner) return buttons;
+  // Only the Comic Page sheets have themes to pick since 9.49.0.
+  if (!sheet.actor?.isOwner || !huIsComicSheet(sheet)) return buttons;
   buttons.unshift({
     label: 'Theme',
     class: 'hu-sheet-theme',
     icon: 'fas fa-palette',
-    onclick: () => huPromptSheetTheme(sheet.actor)
+    // Decided at click time: Comic Page sheets get their own theme list.
+    onclick: () => hcpPromptTheme(sheet.actor)
   });
   return buttons;
 }
 
-async function huPromptSheetTheme(actor) {
-  const current = actor.getFlag('heroes-unbound-d10', 'sheetTheme') || '';
-  const choices = game.settings.settings.get('heroes-unbound-d10.colorTheme').choices;
-  const options = ['<option value=""' + (current ? '' : ' selected') + '>&mdash; use my Color Theme &mdash;</option>']
-    .concat(Object.entries(choices).map(([id, label]) =>
-      `<option value="${id}"${id === current ? ' selected' : ''}>${label}</option>`)).join('');
-
-  const content = `<form><div class="form-group">
-      <label>Theme for this sheet</label>
-      <div class="form-fields"><select name="sheetTheme">${options}</select></div>
-      <p class="notes">Stored on the actor, so this sheet keeps its look wherever it opens.
-      Anyone who has turned on "Always Use My Theme" will see their own instead.</p>
-    </div></form>`;
-
-  const picked = await HUDialog.prompt({
-    title: `Sheet Theme \u2014 ${actor.name}`,
-    content,
-    label: 'Apply',
-    callback: html => html.find('[name="sheetTheme"]').val(),
-    rejectClose: false
-  });
-  if (picked === null || picked === undefined) return;
-
-  if (picked === '') await actor.unsetFlag('heroes-unbound-d10', 'sheetTheme');
-  else await actor.setFlag('heroes-unbound-d10', 'sheetTheme', picked);
-}
 
 class HUCustomThemeConfig extends HUFormApplication {
   static get defaultOptions() {
@@ -316,125 +298,6 @@ class HUCustomThemeConfig extends HUFormApplication {
  * both modes: 1 = 0 successes, highest face = 2 successes, everything between
  * = 1 success. Falls back to 6 if called before settings are registered.
  */
-/* ------------------------------------ */
-/* Action Roll Presets                  */
-/* ------------------------------------ */
-
-/**
- * Common Actions offered by the Action Roll dialog.
- *
- * Each entry supplies the dialog defaults (pool, tn), the hint shown in the
- * right-hand panel, and a summarize() that turns a finished roll into the
- * action-specific chat line.
- *
- * `sheets: null` means the preset appears on every sheet. To restrict one
- * later, set it to a list of actor types — e.g. sheets: ['hero', 'crowd'] on
- * Rally. The dialog builds its dropdown and its hint list from this table, so
- * nothing else needs to change.
- *
- * To add a sixth action, add an entry. No UI code changes.
- *
- * summarize(ctx) receives:
- *   ctx.total    — successes counted
- *   ctx.tn       — target number used (0 means no TN)
- *   ctx.success  — total >= tn (always true when tn is 0)
- *   ctx.levelNum — Success Level 1-5, or 0 on failure / no TN
- *   ctx.level    — 'Basic' | 'Major' | ..., or '' on failure / no TN
- *   ctx.margin   — successes above the TN (0 when there is no TN)
- * Return an HTML string to append, or null for nothing.
- */
-const HU_ACTION_PRESETS = [
-  {
-    id: 'push',
-    label: 'Push the Limits',
-    pool: '1D',
-    tn: 0,
-    sheets: null,
-    hint: 'Roll 1D, 2D, or 3D as part of another action. Gain Action Dice equal to your Success Total and suffer that many consequences. Once per Page in combat; as often as you like outside it.',
-    summarize: (ctx) =>
-      `<p><strong class="hu-callout">Action Dice gained: ${ctx.total}</strong></p>` +
-      `<p>Suffer ${ctx.total} consequence${ctx.total === 1 ? '' : 's'}.</p>`
-  },
-  {
-    id: 'knockback',
-    label: 'Resist Knockback',
-    pool: '0D',
-    tn: 1,
-    sheets: null,
-    hint: 'Roll the relevant Attribute against TN 1. Knockback is reduced by one hex per Success Level. Costs a Dynamic or Movement Action, and cannot be attempted while surprised.',
-    summarize: (ctx) => ctx.success
-      ? `<p><strong class="hu-callout">Knockback reduced by ${ctx.levelNum} hex${ctx.levelNum === 1 ? '' : 'es'}.</strong></p>`
-      : `<p>Knockback is not reduced.</p>`
-  },
-  {
-    id: 'rally',
-    label: 'Rally',
-    pool: '3D',
-    tn: 1,
-    sheets: null,
-    hint: 'Roll 3D against TN 1. Costs a Dynamic or Movement Action. Once per scene, and only if you have been harmed during it.',
-    summarize: (ctx) => ctx.success
-      ? (ctx.margin >= 5
-          ? `<p><strong class="hu-callout">Beat the TN by 5+: restore all Resistances to full!</strong></p>`
-          : `<p><strong class="hu-callout">Restore ${ctx.levelNum}D to Resistances.</strong></p>`
-            + `<p>Distribute as you choose, up to each Resistance's full rating.</p>`)
-      : `<p>No recovery this time.</p>`
-  },
-  {
-    id: 'assist',
-    label: 'Assist Others',
-    pool: '0D',
-    tn: 3,
-    sheets: null,
-    hint: 'Roll the relevant Attribute or Power against TN 3. Costs your Dynamic Action, and you cannot assist before your Panel is drawn. The lead hero gains Action Dice equal to your Success Level, spent immediately.',
-    summarize: (ctx) => ctx.success
-      ? `<p><strong class="hu-callout">Ally gains ${ctx.levelNum} Action ${ctx.levelNum === 1 ? 'Die' : 'Dice'}.</strong></p>`
-      : `<p>The assist fails. No Action Dice.</p>`
-  },
-  {
-    id: 'recovery',
-    label: 'Healing / Regeneration / Recharge',
-    pool: '0D',
-    tn: 2,
-    sheets: null,
-    hint: 'Roll the relevant Power against TN 2.',
-    summarize: (ctx) => ctx.success
-      ? `<p><strong class="hu-callout">Recovery succeeds (Success Level ${ctx.levelNum}).</strong></p>`
-      : `<p>No recovery this time.</p>`
-  }
-];
-
-function huActionPresets(actorType) {
-  return HU_ACTION_PRESETS.filter(p => !p.sheets || p.sheets.includes(actorType));
-}
-
-function huActionPreset(id) {
-  if (!id) return null;
-  return HU_ACTION_PRESETS.find(p => p.id === id) || null;
-}
-
-function huActionPresetOptions(actorType) {
-  const opts = huActionPresets(actorType)
-    .map(p => `<option value="${p.id}">${p.label}</option>`)
-    .join('');
-  return `<option value="">&mdash;</option>${opts}`;
-}
-
-/** Default right-panel content: every available action with its rules text. */
-function huActionPresetHintList(actorType) {
-  const items = huActionPresets(actorType)
-    .map(p => `<li><strong>${p.label}:</strong> ${p.hint}</li>`)
-    .join('');
-  return `<p style="margin: 0 0 8px 0;"><strong>Common Actions:</strong></p>` +
-         `<ul style="margin: 0; padding-left: 18px;">${items}</ul>`;
-}
-
-/** Right-panel content once a single preset is chosen. */
-function huActionPresetHintOne(preset) {
-  return `<p style="margin: 0 0 8px 0;"><strong>${preset.label}</strong></p>` +
-         `<p style="margin: 0;">${preset.hint}</p>`;
-}
-
 /**
  * Font Awesome class for the current die. FA's free solid set has no d10 glyph,
  * so D10 mode keeps the d20 icon it has always used.
@@ -452,6 +315,1662 @@ function huDieSize() {
   }
 }
 
+/**
+ * "3D", or "2D (3D − 1D)" when the Dice ± field changed the pool. Dice ±
+ * covers the cases where the rules still change a pool: Action Dice (+),
+ * Split Action, a Group's extra targets, Critical Strike, repeated
+ * Physical/Mental Defense, and drained Attributes (−).
+ */
+function huPoolText(baseDice, diceAdjust) {
+  if (!diceAdjust) return `${baseDice}D`;
+  const sign = diceAdjust > 0 ? '+' : '&minus;';
+  return `${baseDice + diceAdjust}D (${baseDice}D ${sign} ${Math.abs(diceAdjust)}D)`;
+}
+
+/** Chat label for a net Benefit: 1 = Minor (+1), 2 = Major (+2). */
+function huBenefitLabel(benefit) {
+  return benefit >= 2 ? 'Major Benefit (+2)' : 'Minor Benefit (+1)';
+}
+
+/* ------------------------------------ */
+/* Roll Options                         */
+/* ------------------------------------ */
+
+/**
+ * Every choice offered by the roll dialog, one table per tab. The dialog
+ * builds its dropdowns and descriptions from these tables and the roll engine
+ * builds each chat card's outcome from them, so adding an option means adding
+ * an entry here and nothing else.
+ *
+ * Common fields:
+ *   id, label   — identity and dropdown text
+ *   desc        — rules text shown when the option is selected
+ *   sheets      — null for every sheet, or a list of actor types
+ *
+ * Action options also carry:
+ *   pool        — dice to fill in when chosen: a string like '3D', 'source'
+ *                 (keep the rating the dialog was opened with), or null
+ *                 (leave the field alone)
+ *   tn          — TN to fill in, or null to leave it alone
+ *   outcome(c)  — HTML describing what happens, from the finished roll
+ *
+ * outcome(c) and the defense resolvers receive a context:
+ *   c.total     final Success Total (after Benefits)
+ *   c.tn        TN used (0 means none)
+ *   c.success   c.total >= c.tn
+ *   c.level     Success Level 1-5 (0 on failure or with no TN)
+ *   c.margin    c.total - c.tn
+ *   c.rating    the pool's base rating in dice (before Dice ±)
+ *   c.source    name of the Attribute/Power/Situation rolled, if any
+ *   c.solo      true on the Solo/Group sheet
+ */
+
+const HU_LEVEL_NAMES = ['', 'Basic', 'Major', 'Superior', 'Legendary', 'Ultimate'];
+
+function huLevelFromMargin(margin) {
+  if (margin < 0) return 0;
+  return Math.min(5, margin + 1);
+}
+
+function huPlural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
+
+function huOutcome(text) { return `<p><strong class="hu-callout">${text}</strong></p>`; }
+function huNote(text) { return `<p class="hu-outcome-note">${text}</p>`; }
+
+/** Weight a Might (or Super Might) rating can lift, from the p.35 tables. */
+function huLiftWeight(rating, superMight) {
+  const r = Math.max(1, rating);
+  if (superMight) {
+    const tons = 2 * Math.pow(2, r - 1);
+    return `${tons.toLocaleString()} tons`;
+  }
+  const kg = 50 * Math.pow(2, r - 1);
+  return kg < 1000 ? `${kg}kg` : `${(kg / 1000).toLocaleString()} tons`;
+}
+
+const HU_LUCK_EFFECTS = [
+  null,
+  ['An object, feature of the environment, or unexpected circumstance puts you in a better position.',
+   'Double roll on your next action.'],
+  ['You notice something useful, discover an opportunity, or see an opponent encounter an unexpected difficulty.',
+   'Minor Benefit (+1) on your next action, or a Minor Benefit (+1) against an opponent\'s next action.'],
+  ['You benefit from an improbable development that removes an obstacle, helps someone you want to protect, or puts something you need within reach.',
+   'Major Benefit (+2) or a double roll on your next action, or an opponent loses their next Dynamic Action.'],
+  ['You and your allies notice something useful, discover an opportunity, or see opponents encounter unexpected difficulties.',
+   'You and all allies gain a Minor Benefit (+1) on your next actions, or a Minor Benefit (+1) against all opponents\' next actions.'],
+  ['You and your allies benefit from an improbable development that removes an obstacle, helps someone you want to protect, or puts something you need within reach.',
+   'You and all allies gain a Major Benefit (+2) or a double roll on your next actions, or key opponents lose their next Dynamic Action.']
+];
+
+const HU_UNLUCK_EFFECTS = [
+  null,
+  ['Difficult terrain, faulty equipment, or a distraction throws you off.',
+   'Your opponent gains a double roll on their next action.'],
+  ['Something you were counting on fails, an opportunity slips away, or an opponent gains an unexpected advantage.',
+   'The opposition gains a Minor Benefit (+1) on your next action.'],
+  ['You suffer an improbable development, often tied to an existing Situation, that creates an obstacle, endangers someone you want to protect, or puts something you need out of reach.',
+   'The opposition gains a Major Benefit (+2) on your next action.'],
+  ['Something you and your allies were counting on fails, an opportunity slips away, or your opponents gain an unexpected advantage.',
+   'The opposition gains a Minor Benefit (+1) against you and all allies on your next actions.'],
+  ['You and your allies suffer an improbable development, often tied to an existing Situation, that creates an obstacle, endangers someone you want to protect, or puts something you need out of reach.',
+   'The opposition gains a Major Benefit (+2) against you and all allies on your next actions.']
+];
+
+function huFortuneOutcome(table, level) {
+  const [fiction, mech] = table[level];
+  return huOutcome(mech) + huNote(`<em>In the fiction:</em> ${fiction} The effects should make sense in the fiction.`);
+}
+
+const HU_ROLL_OPTIONS = {
+  action: [
+    {
+      id: 'standard', label: 'Standard Action', pool: 'source', tn: null, sheets: null,
+      desc: 'Roll the relevant Attribute or Power against the TN the GM sets: Routine 1, Moderate 2, Challenging 3, Hard 4, and so on. On a static check, Benefits against you raise the TN instead.',
+      outcome: () => ''
+    },
+    {
+      id: 'push', label: 'Push the Limits', pool: '1D', tn: 0, sheets: null,
+      desc: 'Once per Page in combat, as part of another action (as often as you like outside combat). Declare the action you\'re pushing for, then roll 1D, 2D, or 3D. You gain Action Dice equal to your Success Total and suffer that many consequences after the boosted action resolves.',
+      outcome: (c) => {
+        if (c.total <= 0) return huOutcome('No Action Dice, and no consequences.');
+        const superMight = /super might/i.test(c.source || '');
+        const cons = superMight ? Math.max(0, c.total - 1) : c.total;
+        return huOutcome(`Gain ${huPlural(c.total, 'Action Die', 'Action Dice')}.`) +
+          huNote('Spend at least one on the action you pushed for, and save any others for later in the scene:') +
+          `<ul class="hu-outcome-list">` +
+          `<li><strong>Boost:</strong> add them to an Attribute's rating for one Page.</li>` +
+          `<li><strong>Enhance:</strong> give an Aptitude or Power that many Advantages for one Page, if the fiction supports it.</li>` +
+          `<li><strong>Power Stunt:</strong> 1 die repurposes a Power as a different Power of the same rating for one Page.</li>` +
+          `</ul>` +
+          huNote(`After the boosted action resolves, take <strong>${huPlural(cons, 'consequence', 'consequences')}</strong>, distributed among your Resistances as you choose, even if that incapacitates you.` +
+            (superMight ? ' (Super Might: one fewer than normal.)' : ' If you pushed with Super Might, take one fewer.'));
+      }
+    },
+    {
+      id: 'rally', label: 'Rally', pool: '3D', tn: 1, sheets: null,
+      desc: 'Roll 3D against TN 1 as a Dynamic or Movement Action, even while incapacitated. Once per scene, and only if you suffered harm during it. Action Dice and double rolls can\'t be applied.',
+      outcome: (c) => {
+        if (!c.success) return huOutcome('No recovery this time.');
+        if (c.margin >= 5) return huOutcome('Beat the TN by 5+: restore all Resistances to full!');
+        return huOutcome(`Restore ${c.level}D to your Resistances.`) +
+          huNote('Distribute as you choose, up to each Resistance\'s full rating. If any Resistance is still at 0D, you can\'t Rally again until all have recovered above 0D.');
+      }
+    },
+    {
+      id: 'assist', label: 'Assist Others', pool: 'source', tn: 3, sheets: null,
+      desc: 'Describe how you help; if the GM agrees, roll a relevant Aptitude or Power against TN 3. Takes your Dynamic Action, and you can\'t assist before your Panel is drawn.',
+      outcome: (c) => c.success
+        ? huOutcome(`The lead hero gains ${huPlural(c.level, 'Action Die', 'Action Dice')}.`) +
+          huNote('They must spend them immediately on the task at hand. Dice from several helpers stack.')
+        : huOutcome('The assist fails. No Action Dice.')
+    },
+    {
+      id: 'knockback', label: 'Resist Knockback', pool: 'source', tn: 1, sheets: null,
+      desc: 'Only if you were aware of the attack. Spend a Dynamic or Movement Action and roll an appropriate Aptitude or Power against TN 1.',
+      outcome: (c) => c.success
+        ? huOutcome(`Knockback reduced by ${huPlural(c.level, 'hex', 'hexes')} (${c.level * 2}m).`) +
+          huNote('Fully negating it means you don\'t fall prone; if any remains, the GM decides.')
+        : huOutcome('Knockback is not reduced.')
+    },
+    {
+      id: 'healing', label: 'Healing', pool: 'source', tn: 2, sheets: null,
+      desc: 'Touch the target and spend a Dynamic Action; roll your Healing Power against TN 2.',
+      outcome: (c) => c.success
+        ? huOutcome(`Restore ${c.level}D to the target's Resistances.`) +
+          huNote('Distribute among their Resistances as appropriate. Healing works from 0D at full effect and isn\'t limited by natural recovery rates.')
+        : huOutcome('No healing this time.')
+    },
+    {
+      id: 'regeneration', label: 'Regeneration', pool: 'source', tn: 2, sheets: null,
+      desc: 'When you Rest in combat (or automatically out of combat), roll your Regeneration Power against TN 2.',
+      outcome: (c) => c.success
+        ? huOutcome(`Recover ${c.level}D to your Resistances.`) +
+          huNote('Distribute as you choose. Regeneration isn\'t slowed when a Resistance is at 0D.')
+        : huOutcome('No recovery this time.')
+    },
+    {
+      id: 'recharge', label: 'Recharge', pool: null, tn: 2, sheets: null,
+      desc: 'Ablative Powers only. At the start of each Page, as a Free Action, roll the Recharge Advantage\'s dice against TN 2.',
+      outcome: (c) => c.success
+        ? huOutcome(`Recover ${c.level}D of your Power's rating.`)
+        : huOutcome('No dice recovered this Page.')
+    },
+    {
+      id: 'luck', label: 'Luck', pool: 'source', tn: 1, sheets: null,
+      desc: 'When Luck is triggered, roll your Luck rating against TN 1.',
+      outcome: (c) => c.success ? huFortuneOutcome(HU_LUCK_EFFECTS, c.level) : huOutcome('Luck doesn\'t turn this time.')
+    },
+    {
+      id: 'unluck', label: 'Unluck', pool: 'source', tn: 1, sheets: null,
+      desc: 'When Unluck is triggered, roll your Unluck rating against TN 1.',
+      outcome: (c) => c.success ? huFortuneOutcome(HU_UNLUCK_EFFECTS, c.level) : huOutcome('Unluck doesn\'t strike this time.')
+    },
+    {
+      id: 'enrage', label: 'Enrage', pool: '2D', tn: 3, sheets: null,
+      // The sheet stores trigger + intensity as one total: 2D can only be
+      // Mild, 4D can only be Extreme, 3D could be either.
+      poolFromSource: (n) => (n >= 4 ? '3D' : '2D'),
+      desc: 'When your trigger occurs, roll your Enrage intensity against TN 3: 2D if Mild, 3D if Extreme. A 3D Enrage could be either (Mild with a common trigger, or Extreme with a rare one), so check the pool.',
+      outcome: (c) => c.success
+        ? huOutcome('You become enraged!') +
+          huNote('On your next opportunity to act, you must make a Full Attack with your highest-rated Aptitude or Power, at an obvious threat in range if possible, otherwise the nearest creature or object you can reach.') +
+          huNote('<strong>Mild:</strong> you regain control at the start of the Page after your forced attack. <strong>Extreme:</strong> at the start of each later Page, roll Enrage: Regain Control.')
+        : huOutcome('You keep control.')
+    },
+    {
+      id: 'enrageControl', label: 'Enrage: Regain Control', pool: '2D', tn: 3, sheets: null,
+      desc: 'Extreme Enrage: at the start of each Page after your forced attack, roll 2D against TN 3.',
+      outcome: (c) => c.success
+        ? huOutcome('You regain control.')
+        : huOutcome('Still enraged: make another Full Attack this Page.')
+    },
+    {
+      id: 'dependence', label: 'Dependence', pool: '2D', tn: 0, sheets: null,
+      desc: 'When deprived, roll your intensity\'s dice (the roll size listed with your Dependence, such as 2D or 4D) against TN 0.',
+      outcome: (c) => huOutcome(`Suffer ${huPlural(c.total, 'consequence', 'consequences')}.`) +
+        huNote('Distribute them as you choose. Until the deprivation ends, you can\'t recover by any means except Rally. Roll again after each interval without relief, or at the start of each of your Panels in combat.')
+    },
+    {
+      id: 'susceptibility', label: 'Susceptibility', pool: '3D', tn: 0, sheets: null,
+      desc: 'When exposed, roll 3D against TN 0. You can\'t defend against these consequences.',
+      outcome: (c) => huOutcome(`Suffer ${huPlural(c.total, 'consequence', 'consequences')}.`) +
+        huNote('Distribute them as you choose. In combat, roll again at the start of each of your Panels while the exposure continues. Until it ends, you can\'t recover them by any means except Rally.')
+    },
+    {
+      id: 'sideEffect', label: 'Side Effect', pool: 'source', tn: 0, sheets: null,
+      desc: 'When triggered, roll the Side Effect\'s Power against TN 0. You can\'t defend against it.',
+      outcome: (c) => huOutcome(`Resolve the Power's effects on yourself at Success Total ${c.total}.`)
+    },
+    {
+      id: 'lift', label: 'Exceptional Lift', pool: 'source', tn: 6, sheets: null,
+      desc: 'To lift beyond your capacity, roll Might (or Super Might) against TN 6. Each Success Level lets you lift as though your rating were one higher. Benefits from leverage or help may apply.',
+      outcome: (c) => {
+        if (!c.success) return huOutcome('You can\'t budge it.') +
+          huNote('You can\'t try the same lift again unless the circumstances change or you use Action Dice.');
+        const superMight = /super might/i.test(c.source || '');
+        const eff = c.rating + c.level;
+        return huOutcome(`Lift as though your ${superMight ? 'Super Might' : 'Might'} were ${eff}D: up to ${huLiftWeight(eff, superMight)}.`);
+      }
+    },
+    {
+      id: 'escape', label: 'Escape a Grapple', pool: 'source', tn: null, sheets: null,
+      desc: 'Spend a Dynamic Action and roll an appropriate Aptitude or Power. Set the TN to the grappler\'s original final Success Total.',
+      outcome: (c) => {
+        if (!c.success) return huOutcome('You\'re still held.');
+        const extra = c.level - 1;
+        return huOutcome('You escape or reverse the hold.') +
+          (extra > 0 ? huNote(`The grappler also suffers ${huPlural(extra, 'consequence', 'consequences')}.`) : '');
+      }
+    }
+  ],
+
+  attack: [
+    { id: 'standard', label: 'Standard Attack', sheets: null,
+      desc: 'Roll the attacking Aptitude or Power. The defender rolls against your Attack Count; a hit inflicts one consequence plus one per point you beat the defense by.' },
+    { id: 'fullAttack', label: 'Full Attack', sheets: null,
+      desc: 'Declare with your Dynamic Action. Until the start of your next Panel you gain a Minor Benefit (+1) on all attack rolls, and opponents gain a Minor Benefit (+1) against your defenses. The +1 is added to your Benefits automatically; opponents tick "Target declared a Full Attack" when they attack you.' },
+    { id: 'critical', label: 'Critical Strike', sheets: null,
+      desc: 'Before rolling, sacrifice dice from your pool. If the attack hits, roll twice that many bonus dice and add their successes before determining consequences. For a kinetic Power attack, bonus dice can also trigger Knockback.' },
+    { id: 'precision', label: 'Precision Strike', sheets: null,
+      desc: 'Declare which Resistance you\'re aiming at. If you hit, the attack inflicts one fewer consequence, and the target must put them all on that Resistance.' },
+    { id: 'tactical', label: 'Tactical Strike', sheets: null,
+      desc: 'Declare an effect, such as disarming or blinding. Instead of consequences, a hit gives the target\'s opposition a Minor Benefit (+1) until the end of the target\'s next Panel; each extra Success Level upgrades it to Major (once) or adds a Panel.' },
+    { id: 'grapple', label: 'Grapple', sheets: null,
+      desc: 'A hit establishes a hold that restricts the target\'s movement and freedom of action. Each Success Level above Basic also inflicts one consequence.' },
+    { id: 'multi', label: 'Multiple Targets', sheets: ['crowd'],
+      desc: 'A Group can attack as many targets as it has members still in the fight. Declare the targets first; every attack loses 1D for each target beyond the first. Its defense is unaffected.' }
+  ],
+
+  defense: [
+    { id: 'standard', label: 'Standard Defense', sheets: null,
+      desc: 'Roll a suitable Aptitude, Power, or Resistance. Each Attribute can make only one attack or one defense per Page.' },
+    { id: 'fullDefense', label: 'Full Defense', sheets: null,
+      desc: 'Gain a Minor Benefit (+1) on all defenses until the start of your next Panel. Spends your Dynamic Action, and can be declared reactively. The +1 is added to your Benefits automatically.' },
+    { id: 'defendOther', label: 'Defend Other', sheets: null,
+      desc: 'With a delayed action, defend an ally against an incoming attack. What you stop doesn\'t affect them; what gets through resolves against them normally.' },
+    { id: 'interpose', label: 'Interpose', sheets: null,
+      desc: 'With a delayed action and enough movement left, step in front of an attack meant for an ally. You become the target and can defend with Fortitude or any other fitting Attribute.' },
+    { id: 'repeat', label: 'Physical/Mental Defense (repeat)', sheets: null,
+      desc: 'Physical or Mental Defense can defend more than once per Page at a cumulative −1D (enter it in Dice ±), resetting next Page. It never drops below 1D against attacks it covers.' }
+  ],
+
+  incoming: [
+    { id: 'standard', label: 'Standard Attack' },
+    { id: 'critical', label: 'Critical Strike' },
+    { id: 'precision', label: 'Precision Strike' },
+    { id: 'tactical', label: 'Tactical Strike' },
+    { id: 'grapple', label: 'Grapple' }
+  ]
+};
+
+function huRollOptions(tab, actorType) {
+  // Hazards attack and defend plainly: no maneuvers.
+  if (actorType === 'hazard' && (tab === 'attack' || tab === 'defense')) {
+    return (HU_ROLL_OPTIONS[tab] || []).filter(o => o.id === 'standard');
+  }
+  return (HU_ROLL_OPTIONS[tab] || []).filter(o => !o.sheets || o.sheets.includes(actorType));
+}
+
+function huRollOption(tab, id) {
+  return (HU_ROLL_OPTIONS[tab] || []).find(o => o.id === id) || null;
+}
+
+/**
+ * Pick the Action option that matches what was rolled: a Power named
+ * "Mending Touch (Healing)" opens on Healing, a Situation named
+ * "When His Honor Is Questioned (Enrage)" opens on Enrage.
+ */
+function huAutoActionOption(name) {
+  const n = name || '';
+  const table = [
+    [/\bhealing\b/i, 'healing'],
+    [/\bregeneration\b/i, 'regeneration'],
+    [/\bunluck\b/i, 'unluck'],
+    [/\bluck\b/i, 'luck'],
+    [/\benrage\b/i, 'enrage'],
+    [/\bdependence\b/i, 'dependence'],
+    [/\bsusceptibility\b/i, 'susceptibility'],
+    [/\bside effects?\b/i, 'sideEffect']
+  ];
+  for (const [re, id] of table) if (re.test(n)) return id;
+  return null;
+}
+
+/** True when a Situation's name marks it as one of the rolled Situations. */
+function huIsRollableSituation(name) {
+  return ['unluck', 'enrage', 'dependence', 'susceptibility', 'sideEffect'].includes(huAutoActionOption(name));
+}
+
+/* ------------------------------------ */
+/* What a Sheet Can Roll                */
+/* ------------------------------------ */
+
+/**
+ * Multiform and Omni-Power ratings are build budgets, not dice pools: you
+ * build forms or generate Powers from them, you don't roll them.
+ */
+function huIsContainerPower(name) {
+  return /\b(multiform|omni-?power)\b/i.test(name || '');
+}
+
+/** True when a Power's dice icon should appear on the sheet. */
+function huIsRollablePower(name) {
+  return !huIsContainerPower(name);
+}
+
+/** Strip the sheet's inline markup from a name for use as a plain label. */
+function huPlainName(s) {
+  return (s || '').replace(/<[^>]*>/g, '').replace(/\*/g, '')
+    .replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+/**
+ * The rollable sub-power rows written into a Power's description, using the
+ * same convention the sheet draws: "# Form" headings and "Name :: 3D" rows.
+ * Display-only rows ("Name ::: 3D") and rows without a dice value are skipped,
+ * exactly as they get no dice icon on the sheet.
+ */
+function huSubPowerRows(description) {
+  const rows = [];
+  let form = '';
+  for (const raw of (description || '').split('\n')) {
+    const line = raw.trimEnd();
+    const head = line.match(/^\s*#\s+(.*)$/);
+    if (head) { form = huPlainName(head[1]); continue; }
+    if (/\s:::\s/.test(line)) continue;
+    const row = line.match(/^\s*(.*?)\s::\s(.*)$/);
+    if (!row) continue;
+    const dice = huPlainName(row[2]).match(/(\d+)\s*D/i);
+    if (!dice) continue;
+    rows.push({ form, name: huPlainName(row[1]), pool: `${dice[1]}D` });
+  }
+  return rows;
+}
+
+/* ------------------------------------ */
+/* Sub-Powers                           */
+/* ------------------------------------ */
+
+/**
+ * Sub-powers (Multiform forms, Linked Powers, an Omni-Power's current
+ * Powers) live in a Power's system.subPowers as rows:
+ *   { form, name, rating, rollable, notes }
+ * Before 9.39.0 they were typed into the description as markup
+ * ("# Form", "Name :: 3D", "Name ::: 3D", "> note"). huSplitSubPowers turns
+ * that markup into rows; huSubPowersToMarkup turns rows back into the same
+ * markup so the sheets keep drawing them exactly as before.
+ */
+function huNormalizeRating(v) {
+  const t = (v ?? '').toString().trim().toUpperCase();
+  return /^\d+$/.test(t) ? `${t}D` : t;
+}
+
+/** A Sub-Power row with every field present and tidy. */
+function huCleanSubPower(r = {}) {
+  const row = {
+    form: (r.form ?? '').toString().trim(),
+    name: (r.name ?? '').toString().trim(),
+    rating: huNormalizeRating(r.rating),
+    // Omni-Power only: Creation Dice cost when Advantages or Limitations make
+    // it differ from the rating. Empty means "same as the rating".
+    cost: huNormalizeRating(r.cost),
+    rollable: r.rollable !== false,
+    notes: (r.notes ?? '').toString().split('\n').map(l => l.trim()).filter(Boolean).join('\n'),
+    hasUses: !!r.hasUses,
+    kinetic: !!r.kinetic,
+    kbEnhanced: Math.max(0, parseInt(r.kbEnhanced, 10) || 0)
+  };
+  row.uses = row.hasUses ? Array.from({ length: parseInt(row.rating, 10) || 0 }, (_, i) => !!(r.uses || [])[i]) : [];
+  return row;
+}
+
+/**
+ * Small conveniences shared by the item sheets: description and notes boxes
+ * grow to fit their text, and Enhanced KB appears only when Kinetic is ticked.
+ */
+function huItemSheetExtras(html) {
+  html.find('textarea.hu-autogrow').each((i, el) => {
+    const fit = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
+    fit();
+    el.addEventListener('input', fit);
+  });
+  html.find('input.hu-kinetic').each((i, el) => {
+    const scope = $(el).closest('.hu-sp-opts, .hu-options, .hu-hz-kb');
+    $(el).on('change', () => scope.find('.hu-kb-enhanced').toggleClass('hu-hidden', !el.checked));
+  });
+}
+
+function huHasSubPowerMarkup(text) {
+  return (text || '').split('\n').some(l => /^\s*#\s+/.test(l) || /\s:::?\s/.test(l));
+}
+
+/**
+ * Split a description into its plain text and its sub-power rows. Text
+ * before the first heading or row stays in the description; "> " notes and
+ * stray lines after a row become that row's notes.
+ */
+function huSplitSubPowers(description) {
+  const rest = [];
+  const rows = [];
+  let form = '';
+  let started = false;
+  for (const raw of (description || '').split('\n')) {
+    const line = raw.trimEnd();
+    const head = line.match(/^\s*#\s+(.*)$/);
+    const fixed = line.match(/^\s*(.*?)\s:::\s(.*)$/);
+    const row = fixed ? null : line.match(/^\s*(.*?)\s::\s(.*)$/);
+    const note = line.match(/^\s*>\s+(.*)$/);
+    if (head) { form = head[1].trim(); started = true; continue; }
+    if (fixed || row) {
+      const m = fixed || row;
+      rows.push(huCleanSubPower({ form, name: m[1].trim(), rating: m[2], rollable: !fixed }));
+      started = true;
+      continue;
+    }
+    if (!started) { rest.push(raw); continue; }
+    if (line.trim() === '') continue;
+    const last = rows[rows.length - 1];
+    const text = note ? note[1] : line.trim();
+    if (last) last.notes = last.notes ? `${last.notes}\n${text}` : text;
+    else rest.push(raw);
+  }
+  while (rest.length && rest[rest.length - 1].trim() === '') rest.pop();
+  return { rest: rest.join('\n'), rows };
+}
+
+function huSubPowersToMarkup(rows) {
+  const lines = [];
+  let form = null;
+  for (const r of rows || []) {
+    const f = (r.form || '').trim();
+    if (f !== form) {
+      if (f) lines.push(`# ${f}`);
+      form = f;
+    }
+    const name = (r.name || '').trim() || '(unnamed)';
+    const rating = huNormalizeRating(r.rating) || '—';
+    lines.push(`${name} ${r.rollable === false ? ':::' : '::'} ${rating}`);
+    for (const n of (r.notes || '').split('\n')) if (n.trim()) lines.push(`> ${n.trim()}`);
+  }
+  return lines.join('\n');
+}
+
+/** Description plus sub-power rows, as the text the sheets render. */
+function huPowerDisplayText(sys) {
+  const desc = sys?.description || '';
+  const rows = Array.isArray(sys?.subPowers) ? sys.subPowers : [];
+  if (!rows.length) return desc;
+  const markup = huSubPowersToMarkup(rows);
+  return desc.trim() ? `${desc}\n\n${markup}` : markup;
+}
+
+/** Shared helpers from the hero sheet: inline markup and attribute escaping. */
+const HU_TEXT = { proto: null };
+function huText() {
+  if (!HU_TEXT.proto) HU_TEXT.proto = Object.create(HeroSheet.prototype);
+  return HU_TEXT.proto;
+}
+
+/** Use boxes sized to a row's rating, kept in step with what's stored. */
+function huSubUses(row) {
+  const n = parseInt(row?.rating, 10) || 0;
+  const prev = Array.isArray(row?.uses) ? row.uses : [];
+  return Array.from({ length: n }, (_, i) => !!prev[i]);
+}
+
+/** Multiform Powers track which form the character is in. */
+function huIsMultiform(name) {
+  return /\bmultiform\b/i.test(name || '');
+}
+
+/** The form a Multiform Power is in, or '' when none is chosen. */
+function huActiveForm(item) {
+  if (!huIsMultiform(item?.name)) return '';
+  return (item?.getFlag?.('heroes-unbound-d10', 'activeForm') ?? item?.flags?.['heroes-unbound-d10']?.activeForm) || '';
+}
+
+/** Omni-Powers generate Powers from a budget; several can be active at once. */
+function huIsOmni(name) {
+  return /\bomni-?power\b/i.test(name || '');
+}
+
+/**
+ * One generated Power in an Omni-Power: rows sharing a Form / Group are one
+ * (combined) Power; a row with no group stands alone.
+ */
+function huOmniKey(row) {
+  const f = (row?.form || '').trim();
+  return f ? `g:${f}` : `r:${(row?.name || '').trim()}`;
+}
+
+/** The generated Powers switched on, or [] when none is (all available). */
+function huOmniActive(item) {
+  if (!huIsOmni(item?.name)) return [];
+  const a = item?.getFlag?.('heroes-unbound-d10', 'omniActive') ?? item?.flags?.['heroes-unbound-d10']?.omniActive;
+  return Array.isArray(a) ? a : [];
+}
+
+function huDiceNum(v) {
+  const m = huNormalizeRating(v).match(/(\d+)\s*D/i);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+/** A row with no Name and no Rating: it describes the whole Power. */
+function huIsPowerLevelRow(r) {
+  return !(r?.name || '').toString().trim() && !(r?.rating || '').toString().trim();
+}
+
+/** A row's Creation Dice cost: its Cost when one is entered, else its rating. */
+function huRowCost(r) {
+  return (r?.cost ?? '').toString().trim() ? huDiceNum(r.cost) : huDiceNum(r?.rating);
+}
+
+/**
+ * True when a Sub-Power row is usable now: always, unless its Power is a
+ * Multiform in a chosen form and the row belongs to a different form, or an
+ * Omni-Power with Powers switched on and this row's Power isn't one of them.
+ */
+function huRowIsActive(item, row) {
+  if (huIsOmni(item?.name)) {
+    const on = huOmniActive(item);
+    return !on.length || on.includes(huOmniKey(row));
+  }
+  const active = huActiveForm(item);
+  if (!active) return true;
+  const f = (row?.form || '').trim();
+  return !f || f === active;
+}
+
+/**
+ * HTML for a Power's description and Sub-Powers, for any actor sheet. With
+ * rows, the description's lines sit above the forms in the same grey type
+ * they've always had; without rows, any old shorthand in the description
+ * still draws as before.
+ */
+/** One Sub-Power row (name, use boxes, dice icon, rating) and its notes. */
+function huSubRowHtml(t, r, i, f, itemId, source, rollableNow) {
+  // A row with no Name and no Rating belongs to the whole Power, not to one
+  // Mechanical Element: e.g. an Advantage bought once for a combined Power.
+  // Only its notes show; its Cost still counts toward an Omni-Power budget.
+  if (huIsPowerLevelRow(r)) {
+    return (r.notes || '').split('\n').filter(n => n.trim())
+      .map(n => `<span class="pdf-mf-note hu-power-note">${t._inlineMarkdown(n.trim())}</span>`).join('');
+  }
+  const nameHtml = t._inlineMarkdown(r.name || '');
+  const rating = huNormalizeRating(r.rating) || '—';
+  const value = (rating.match(/(\d+)\s*D/i) || [])[1];
+  const rollName = (f ? huPlainName(f) + ' — ' : '') + huPlainName(r.name);
+  let boxes = '';
+  if (r.hasUses) {
+    boxes = '<span class="pdf-mf-uses">' + huSubUses(r).map((u, k) =>
+      `<input type="checkbox" class="hu-sub-use" data-item-id="${itemId}" data-sub-index="${i}" data-index="${k}"${u ? ' checked' : ''}>`
+    ).join('') + '</span>';
+  }
+  let html;
+  if (r.rollable !== false && value && rollableNow) {
+    html = `<div class="pdf-mf-row"><span class="pdf-mf-name">${nameHtml}</span>${boxes}` +
+      `<a class="pdf-mf-roll-icon" data-action="quickRoll" data-source="${source}" ` +
+      `data-key="${t._attr(rollName)}" data-value="${value}D" data-sub-index="${i}" ` +
+      `title="Quick Roll ${t._attr(rollName)}"><i class="fas ${huDieIcon()}"></i></a>` +
+      `<span class="pdf-mf-chip">${t._inlineMarkdown(rating)}</span></div>`;
+  } else {
+    html = `<div class="pdf-mf-row"><span class="pdf-mf-name">${nameHtml}</span>${boxes}` +
+      `<span class="pdf-mf-chip${r.rollable === false ? ' pdf-mf-chip-fixed' : ''}">${t._inlineMarkdown(rating)}</span></div>`;
+  }
+  for (const n of (r.notes || '').split('\n')) {
+    if (n.trim()) html += `<span class="pdf-mf-note">${t._inlineMarkdown(n.trim())}</span>`;
+  }
+  return html;
+}
+
+/**
+ * An Omni-Power's generated Powers. Each one (a group, or a row standing
+ * alone) has a square toggle; any number can be on. With none on, all are
+ * available, as before. The budget line sums the Cost of the Powers that are
+ * on against the Omni-Power's rating. Powers that are off dim and lose their
+ * dice icons.
+ */
+function huOmniHtml(sys, rows, desc, itemId, source, opts = {}) {
+  const t = huText();
+  const on = Array.isArray(opts.omniActive) ? opts.omniActive : [];
+  const anyOn = on.length > 0;
+  const budget = huDiceNum(sys?.rating);
+  const groups = [];
+  const byKey = {};
+  rows.forEach((r, i) => {
+    const k = huOmniKey(r);
+    if (!byKey[k]) { byKey[k] = { key: k, form: (r.form || '').trim(), rows: [] }; groups.push(byKey[k]); }
+    byKey[k].rows.push([r, i]);
+  });
+  const spent = groups.filter(g => on.includes(g.key))
+    .reduce((s, g) => s + g.rows.reduce((n, [r]) => n + huRowCost(r), 0), 0);
+
+  let html = '<div class="pdf-mf-forms hu-omni">';
+  html += `<div class="hu-omni-bar"><span>Active: <strong class="${budget && spent > budget ? 'hu-omni-over' : ''}">${spent}D</strong> of ${budget}D</span>` +
+    (anyOn ? `<a class="hu-omni-dismiss" data-item-id="${itemId}" title="Dismiss every generated Power">Dismiss all</a>` : '') + '</div>';
+  for (const line of (desc || '').split('\n')) {
+    if (line.trim()) html += `<span class="pdf-mf-loose">${t._inlineMarkdown(line)}</span>`;
+  }
+  for (const g of groups) {
+    const isOn = on.includes(g.key);
+    const state = !anyOn ? '' : (isOn ? ' hu-form-on' : ' hu-form-off');
+    const single = !g.form;
+    html += `<div class="pdf-mf-form hu-omni-group${single ? ' hu-omni-single' : ''}${state}">` +
+      `<a class="hu-omni-toggle${isOn ? ' active' : ''}" data-item-id="${itemId}" data-omni-key="${t._attr(g.key)}" ` +
+      `title="${isOn ? 'Dismiss this Power' : 'Generate this Power'}"></a>`;
+    if (!single) html += `<div class="pdf-mf-form-head">${t._inlineMarkdown(g.form)}</div>`;
+    // The Power's own notes (Advantages bought once) sit under its heading.
+    const ordered = [...g.rows.filter(([r]) => huIsPowerLevelRow(r)), ...g.rows.filter(([r]) => !huIsPowerLevelRow(r))];
+    for (const [r, i] of ordered) html += huSubRowHtml(t, r, i, g.form, itemId, source, !anyOn || isOn);
+    html += '</div>';
+  }
+  return html + '</div>';
+}
+
+function huPowerDescriptionHtml(sys, itemId = '', source = 'power', opts = {}) {
+  const multiform = huIsMultiform(opts.name);
+  const active = multiform ? (opts.activeForm || '') : '';
+  const t = huText();
+  const rows = Array.isArray(sys?.subPowers) ? sys.subPowers : [];
+  const desc = sys?.description || '';
+  if (!rows.length) return desc ? t._parseMarkdown(desc, source) : '';
+  if (huIsOmni(opts.name)) return huOmniHtml(sys, rows, desc, itemId, source, opts);
+
+  let html = '<div class="pdf-mf-forms">';
+  for (const line of desc.split('\n')) {
+    if (line.trim()) html += `<span class="pdf-mf-loose">${t._inlineMarkdown(line)}</span>`;
+  }
+  let form = null;
+  const close = () => { if (form) html += '</div>'; };
+  rows.forEach((r, i) => {
+    const f = (r.form || '').trim();
+    if (f !== (form || '')) {
+      close();
+      form = f || null;
+      if (form) {
+        // Multiform: a dot in the left gutter picks the current form; the
+        // others dim but stay rollable.
+        const state = !active ? '' : (form === active ? ' hu-form-on' : ' hu-form-off');
+        const dot = multiform
+          ? `<a class="hu-form-dot${form === active ? ' active' : ''}" data-item-id="${itemId}" data-form="${t._attr(form)}" ` +
+            `title="${form === active ? 'Current form (click to return to base form)' : 'Switch to this form'}"></a>`
+          : '';
+        html += `<div class="pdf-mf-form${multiform ? ' hu-mf-selectable' : ''}${state}">${dot}<div class="pdf-mf-form-head">${t._inlineMarkdown(form)}</div>`;
+      }
+    }
+    html += huSubRowHtml(t, r, i, f, itemId, source, true);
+  });
+  close();
+  return html + '</div>';
+}
+
+/**
+ * What an attack's Knockback comes from: a Sub-Power row's own Kinetic and
+ * Enhanced KB settings, or the Power's.
+ */
+function huKbSource(actor, itemId, subIndex) {
+  if (itemId === '__hazard') {
+    const s = actor?.system || {};
+    if (!s.knockback) return null;
+    const mult = Math.max(1, parseInt(s.kbMultiplier, 10) || 1);
+    return { type: 'power', system: { knockback: true, knockbackEnhanced: Math.round(Math.log2(mult)) } };
+  }
+  const item = itemId ? actor?.items?.get(itemId) : null;
+  if (!item) return null;
+  const i = subIndex === null || subIndex === undefined || subIndex === '' ? null : parseInt(subIndex, 10);
+  if (i === null || Number.isNaN(i)) return item;
+  const row = (item.system?.subPowers || [])[i];
+  if (!row) return item;
+  return { type: 'power', system: { knockback: !!row.kinetic, knockbackEnhanced: parseInt(row.kbEnhanced, 10) || 0 } };
+}
+
+// Sub-Power use boxes and Multiform form dots on any actor sheet.
+Hooks.on('renderActorSheet', (app, html) => {
+  const root = html?.find ? html : $(html);
+  root.find('.hu-form-dot').on('click', async (ev) => {
+    ev.preventDefault();
+    if (!app.isEditable) return;
+    const el = ev.currentTarget;
+    const item = app.actor?.items?.get(el.dataset.itemId);
+    if (!item) return;
+    const form = el.dataset.form;
+    const current = huActiveForm(item);
+    const actorName = app.actor.name;
+    if (current === form) {
+      await item.unsetFlag('heroes-unbound-d10', 'activeForm');
+      ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor: app.actor }),
+        content: `<div class="hu-chat hu-chat-form"><p><strong>${huEsc(actorName)}</strong> returns to base form.</p></div>`
+      });
+    } else {
+      await item.setFlag('heroes-unbound-d10', 'activeForm', form);
+      ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor: app.actor }),
+        content: `<div class="hu-chat hu-chat-form"><p><strong>${huEsc(actorName)}</strong> shifts to <strong>${huEsc(form)}</strong>.</p></div>`
+      });
+    }
+  });
+  // Omni-Power: switch generated Powers on and off; any number at once.
+  const omniLabel = (item, key) => {
+    const rows = (item.system?.subPowers || []).filter(r => huOmniKey(r) === key);
+    if (!rows.length) return '';
+    const form = (rows[0].form || '').trim();
+    if (!form) return `${huPlainName(rows[0].name)} ${huNormalizeRating(rows[0].rating)}`.trim();
+    const parts = rows.map(r => `${huPlainName(r.name)} ${huNormalizeRating(r.rating)}`.trim()).join(', ');
+    return `${huPlainName(form)} (${parts})`;
+  };
+  root.find('.hu-omni-toggle').on('click', async (ev) => {
+    ev.preventDefault();
+    if (!app.isEditable) return;
+    const el = ev.currentTarget;
+    const item = app.actor?.items?.get(el.dataset.itemId);
+    if (!item) return;
+    const key = el.dataset.omniKey;
+    const on = huOmniActive(item).slice();
+    const wasOn = on.includes(key);
+    const next = wasOn ? on.filter(k => k !== key) : [...on, key];
+    if (next.length) await item.setFlag('heroes-unbound-d10', 'omniActive', next);
+    else await item.unsetFlag('heroes-unbound-d10', 'omniActive');
+    ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: app.actor }),
+      content: `<div class="hu-chat hu-chat-form"><p><strong>${huEsc(app.actor.name)}</strong> ${wasOn ? 'dismisses' : 'generates'} <strong>${huEsc(omniLabel(item, key))}</strong>.</p></div>`
+    });
+  });
+  root.find('.hu-omni-dismiss').on('click', async (ev) => {
+    ev.preventDefault();
+    if (!app.isEditable) return;
+    const item = app.actor?.items?.get(ev.currentTarget.dataset.itemId);
+    if (!item || !huOmniActive(item).length) return;
+    await item.unsetFlag('heroes-unbound-d10', 'omniActive');
+    ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: app.actor }),
+      content: `<div class="hu-chat hu-chat-form"><p><strong>${huEsc(app.actor.name)}</strong> dismisses every Power generated by <strong>${huEsc(huPlainName(item.name))}</strong>.</p></div>`
+    });
+  });
+  root.find('.hu-sub-use').on('change', async (ev) => {
+    const el = ev.currentTarget;
+    const item = app.actor?.items?.get(el.dataset.itemId);
+    if (!item) return;
+    const rows = (item.system.subPowers || []).map(r => ({ ...r }));
+    const i = parseInt(el.dataset.subIndex, 10);
+    if (!rows[i]) return;
+    const uses = huSubUses(rows[i]);
+    uses[parseInt(el.dataset.index, 10)] = el.checked;
+    rows[i].uses = uses;
+    await item.update({ 'system.subPowers': rows });
+  });
+});
+
+/**
+ * Build checks for a hero or villain, from the rules in Chapter 3: the two
+ * budgets, the cap on each Situation type, the 2D-5D range of Aptitudes and
+ * Resistances, and every Power costing at least 1D. Each is a plain sentence
+ * naming what to fix. They are advice only; nothing is blocked.
+ */
+function huBuildWarnings(context, ledger) {
+  const out = [];
+  const sys = context.system || {};
+  const dice = v => { const m = String(v ?? '').match(/(-?\d+)/); return m ? parseInt(m[1], 10) : null; };
+  const label = k => k.charAt(0).toUpperCase() + k.slice(1);
+  const target = ledger?.totalDice ?? 20;
+
+  // The two budgets.
+  const sit = ledger?.situations?.sum ?? 0;
+  if (sys.isVillain) {
+    const own = ledger?.situations?.situations ?? 0;
+    if (own > 30) out.push(`Situations: villains can have up to 30D; this one has ${own}D.`);
+  } else if (sit < target) {
+    out.push(`Situations: ${target - sit}D left to place (${sit}D of ${target}D).`);
+  } else if (sit > target) {
+    out.push(`Situations: ${sit - target}D over (${sit}D of ${target}D).`);
+  }
+  const build = ledger?.build?.sum ?? 0;
+  if (build < target) out.push(`Creation Dice: ${target - build}D left to spend (${build}D of ${target}D).`);
+  else if (build > target) out.push(`Creation Dice: ${build - target}D overspent (${build}D of ${target}D).`);
+
+  // No more than 10D in one Situation type (Alter Ego 5D, Always On 4D, Unluck 3D).
+  const caps = { 'alter ego': 5, 'always on': 4, 'unluck': 3 };
+  const aliases = { 'secret identity': 'identity', 'public identity': 'identity', 'dnpc': 'dependent npc' };
+  const byType = {};
+  for (const s of context.items?.situation || []) {
+    const m = String(s.name || '').match(/\(([^()]*)\)\s*$/);
+    if (!m) continue;
+    let type = m[1].trim().toLowerCase().replace(/\s+/g, ' ');
+    type = aliases[type] || type;
+    (byType[type] ||= { name: m[1].trim(), dice: 0 }).dice += dice(s.system?.value) || 0;
+  }
+  for (const [type, t] of Object.entries(byType)) {
+    const cap = caps[type] ?? 10;
+    if (t.dice > cap) out.push(`${t.name} Situations: ${t.dice}D in all, over the ${cap}D limit for one type.`);
+  }
+
+  // Aptitudes and Resistances start at 2D and top out at 5D.
+  for (const [group, title] of [['aptitudes', 'Aptitudes'], ['resistances', 'Resistances']]) {
+    for (const [key, a] of Object.entries(sys[group] || {})) {
+      const n = dice(a?.max);
+      if (n === null) continue;
+      if (n > 5) out.push(`${label(key)} is ${n}D; ${title} top out at 5D.`);
+      else if (n < 2) out.push(`${label(key)} is ${n}D; ${title} start at 2D.`);
+    }
+  }
+
+  // Every Power costs at least 1D, and its cost (Allocation) is what the Build counts.
+  for (const p of context.items?.power || []) {
+    const alloc = dice(p.system?.allocation);
+    const rated = (dice(p.system?.rating) || 0) > 0 || (p.system?.subPowers || []).length > 0;
+    const name = String(p.name || 'A Power').replace(/\s*\([^)]*\)\s*$/, '');
+    if (alloc === null) { if (rated) out.push(`${name}: no Allocation entered, so it isn't counted in the Build.`); }
+    else if (alloc < 1) out.push(`${name}: costs ${alloc}D; Limitations can't bring a Power below 1D.`);
+  }
+  return out;
+}
+
+/**
+ * The update that moves a Power's sub-power markup into rows, or null when
+ * there's nothing to move (no markup, or rows already exist).
+ */
+function huSubPowerConversion(itemSource) {
+  if (itemSource?.type !== 'power') return null;
+  const sys = itemSource.system || {};
+  if (Array.isArray(sys.subPowers) && sys.subPowers.length) return null;
+  if (!huHasSubPowerMarkup(sys.description)) return null;
+  const { rest, rows } = huSplitSubPowers(sys.description);
+  if (!rows.length) return null;
+  return { 'system.description': rest, 'system.subPowers': rows };
+}
+
+/** GM only, on world load: convert every Power in the world that still uses markup. */
+async function huMigrateSubPowers() {
+  if (!game.user?.isGM) return;
+  let count = 0;
+  const convert = async (item) => {
+    const update = huSubPowerConversion(item.toObject());
+    if (!update) return;
+    await item.update(update);
+    count++;
+  };
+  for (const item of game.items ?? []) await convert(item);
+  for (const actor of game.actors ?? []) {
+    for (const item of actor.items ?? []) await convert(item);
+  }
+  if (count) {
+    console.log(`Heroes Unbound | Moved sub-powers into tables on ${count} Power(s)`);
+    ui.notifications?.info(`Heroes Unbound: moved sub-powers into the new Sub-Powers table on ${count} Power(s).`);
+  }
+}
+
+function huCap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+/**
+ * Everything on an actor's sheet that carries a dice icon, grouped for the
+ * "Roll with" list. Each entry: { group, label, pool, name, key }.
+ *   name — used to recognise the roll (Healing, Enrage, Super Might...)
+ *   key  — the same key the sheet's dice icon passes, to preselect the row
+ *          the dialog was opened from
+ */
+function huRollSources(actor) {
+  const sys = actor?.system || {};
+  const out = [];
+  const add = (group, label, pool, name, key, itemId = null, subIndex = null) => {
+    if (!pool) return;
+    out.push({ group, label, pool: String(pool).toUpperCase(), name: name || label, key: key || label, itemId, subIndex });
+  };
+  const val = (v) => (typeof v === 'string' && /\d/.test(v) ? v : null);
+  const positive = (v) => (parseInt(v, 10) || 0) > 0;
+
+  if (actor.type === 'hero') {
+    for (const [k, a] of Object.entries(sys.aptitudes || {})) add('Aptitudes', huCap(k), val(a.max), huCap(k), k);
+    for (const [k, r] of Object.entries(sys.resistances || {})) add('Resistances', huCap(k), val(r.current), huCap(k), k);
+  } else if (actor.type === 'crowd' || actor.type === 'hazard') {
+    add('Rating', 'Rating', val(sys.rating?.current), 'Rating', 'Rating');
+  } else if (actor.type === 'baseops') {
+    add('Defenses', 'Security', val(sys.defenses?.security?.value), 'Security', 'Security');
+    for (const [k, a] of Object.entries(sys.aptitudes || {})) if (positive(a.value)) add('Aptitudes', huCap(k), a.value, huCap(k), huCap(k));
+    for (const [k, r] of Object.entries(sys.resistances || {})) if (positive(r.max)) add('Resistances', huCap(k), val(r.current), huCap(k), huCap(k));
+  } else if (actor.type === 'vehicle') {
+    add('Defenses', 'Physical Defense', val(sys.defenses?.physicalDefense?.value), 'Physical Defense', 'Physical Defense');
+    add('Defenses', 'Security', val(sys.defenses?.security?.value), 'Security', 'Security');
+    for (const [k, a] of Object.entries(sys.aptitudes || {})) if (positive(a.value)) add('Aptitudes', huCap(k), a.value, huCap(k), huCap(k));
+    for (const [k, r] of Object.entries(sys.resistances || {})) if (positive(r.max)) add('Resistances', huCap(k), val(r.current), huCap(k), huCap(k));
+  }
+
+  const items = actor.items ? Array.from(actor.items) : [];
+  const powers = items.filter(i => i.type === 'power')
+    .sort((a, b) => (a.sort || 0) - (b.sort || 0));
+  for (const p of powers) {
+    const pname = huPlainName(p.name);
+    const pid = p.id ?? p._id;
+    if (!huIsContainerPower(p.name) && val(p.system?.rating)) add('Powers', pname, p.system.rating, p.name, p.name, pid, null);
+    const table = Array.isArray(p.system?.subPowers) ? p.system.subPowers : [];
+    if (table.length) {
+      table.forEach((r, i) => {
+        const dice = (huNormalizeRating(r.rating).match(/(\d+)\s*D/i) || [])[1];
+        if (r.rollable === false || !dice) return;
+        if (!huRowIsActive(p, r)) return;
+        const form = huPlainName(r.form), name = huPlainName(r.name);
+        add('Powers', [pname, form, name].filter(Boolean).join(' › '), `${dice}D`, name, (form ? form + ' — ' : '') + name, pid, i);
+      });
+    } else {
+      for (const r of huSubPowerRows(p.system?.description)) {
+        const label = [pname, r.form, r.name].filter(Boolean).join(' › ');
+        const key = (r.form ? r.form + ' — ' : '') + r.name;
+        add('Powers', label, r.pool, r.name, key, pid, null);
+      }
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------ */
+/* Roll Type Picker                     */
+/* ------------------------------------ */
+
+const HU_ROLL_TYPES = [
+  { id: 'action', label: 'Action', icon: 'fa-running' },
+  { id: 'attack', label: 'Attack', icon: 'fa-fist-raised' },
+  { id: 'defense', label: 'Defense', icon: 'fa-shield-alt' }
+];
+
+/**
+ * The dice icon on a sheet row asks what kind of roll this is before opening
+ * the roll window. No choice is suggested: the player decides. Rolled
+ * Situations (Unluck, Enrage...) are always Actions, so they skip the question.
+ */
+function huQuickRoll(sheet, opts) {
+  if (opts.sourceType === 'situation') return huOpenRollDialog(sheet, { ...opts, tab: 'action' });
+  const buttons = {};
+  for (const t of HU_ROLL_TYPES) {
+    if (sheet.actor.type === 'hazard' && t.id === 'action') continue;
+    buttons[t.id] = {
+      icon: `<i class="fas ${t.icon}"></i>`,
+      label: t.label,
+      callback: () => huOpenRollDialog(sheet, { ...opts, tab: t.id })
+    };
+  }
+  new HUDialog({
+    title: `Roll — ${huPlainName(opts.source)}`,
+    content: `<div class="hu-roll-picker">
+        <div class="hu-roll-picker-source">${huPlainName(opts.source)} <span>${opts.pool}</span></div>
+        <p>What kind of roll is this?</p>
+      </div>`,
+    buttons: { ...buttons, cancel: { icon: '<i class="fas fa-times"></i>', label: 'Cancel' } },
+    // Enter needs a default; Cancel is the one choice that leads nowhere.
+    default: 'cancel'
+  }, { width: 460, classes: ['dialog', 'hu-roll-picker-window'] }).render(true);
+}
+
+/* ------------------------------------ */
+/* Roll Dialog                          */
+/* ------------------------------------ */
+
+const HU_FIELD = 'display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px;';
+const HU_INPUT = 'width: 52px !important; max-width: 52px; min-width: 52px; box-sizing: border-box;';
+
+/**
+ * Common Combat Benefits (p.23), split by who they favor. Each side ticks
+ * only what favors them; the defense card nets the two and caps it at +2.
+ * Circumstances caused by the attacker but helping the defender (moving
+ * before attacking) sit on the defender's list: they have every reason to
+ * look for them.
+ *   values: [n]            a checkbox worth n
+ *   choices: [[n, text]]   a dropdown of mutually exclusive grades
+ */
+const HU_BENEFITS = {
+  attack: [
+    { id: 'aim', short: 'Aim', label: 'Aim (spent last Page aiming)', values: [1] },
+    { id: 'surprise', label: 'Surprise', choices: [[1, 'Target in combat but unaware (+1)'], [2, 'Target out of combat, completely unaware (+2)']] },
+    { id: 'proneMelee', short: 'Prone target', label: 'Target is prone (melee attack)', values: [1] },
+    { id: 'targetFullAttack', short: 'Target in Full Attack', label: 'Target declared a Full Attack', values: [1] },
+    { id: 'other', label: 'Other', choices: [[1, '+1'], [2, '+2']] }
+  ],
+  defense: [
+    { id: 'concealment', label: 'Concealment', choices: [[1, 'Partially concealed (+1)'], [2, 'Mostly concealed (+2)']] },
+    { id: 'range', label: 'Range', choices: [[1, 'Long range (+1)'], [2, 'Extreme range (+2)']] },
+    { id: 'moved', short: 'Move & Attack', label: 'Attacker moved before attacking', values: [1] },
+    { id: 'proneRanged', short: 'Prone vs. ranged', label: 'You are prone (ranged attack)', values: [1] },
+    { id: 'other', label: 'Other', choices: [[1, '+1'], [2, '+2']] }
+  ]
+};
+
+/** Collapsed checklist of the Benefits that favor this side. */
+function huBenefitChecklist(side, actorType = '') {
+  const list = actorType === 'hazard' && side === 'attack'
+    ? HU_BENEFITS[side].filter(b => b.id === 'other') : HU_BENEFITS[side];
+  const rows = list.map(b => {
+    if (b.values) {
+      return `<label class="hu-benefit-row"><input type="checkbox" name="hub_${b.id}" data-value="${b.values[0]}" data-label="${huEsc(b.label)}" /> ` +
+        `${b.label} (+${b.values[0]})</label>`;
+    }
+    return `<div class="hu-benefit-row hu-benefit-choice"><span>${b.label}:</span>` +
+      `<select name="hub_${b.id}" data-label="${huEsc(b.label)}"><option value="0">&mdash;</option>` +
+      b.choices.map(([v, t]) => `<option value="${v}">${t}</option>`).join('') + `</select></div>`;
+  }).join('');
+  const who = side === 'attack' ? 'favor your attack' : 'favor your defense';
+  return `<details class="hu-roll-benefits">
+      <summary>Benefits that ${who}: <span class="hu-benefit-sum">none</span></summary>
+      <div class="hu-benefit-auto"></div>
+      ${rows}
+      <p class="hu-benefit-hint">Tick only what favors you. ${side === 'attack'
+        ? 'The defender ticks theirs when they click Defend; the defense card nets the two (max +2).'
+        : 'The defense card nets these against the attacker\'s (max +2).'} Resistance Reduction and Enhanced Effect aren't Benefits.</p>
+    </details>`;
+}
+
+/** Benefits ticked in a form, plus any the chosen maneuver grants. */
+function huReadBenefits(form, side, maneuverId) {
+  const list = [];
+  if (side === 'attack' && maneuverId === 'fullAttack') list.push({ label: 'Full Attack', value: 1 });
+  if (side === 'defense' && maneuverId === 'fullDefense') list.push({ label: 'Full Defense', value: 1 });
+  for (const b of HU_BENEFITS[side]) {
+    const el = form.find(`[name="hub_${b.id}"]`);
+    if (!el.length) continue;
+    if (b.values) {
+      if (el.prop('checked')) list.push({ label: b.short || b.label, value: b.values[0] });
+    } else {
+      const v = parseInt(el.val(), 10) || 0;
+      if (v > 0) list.push({ label: b.short || b.label, value: v });
+    }
+  }
+  return list;
+}
+
+function huBenefitSum(list) { return (list || []).reduce((n, b) => n + (b.value || 0), 0); }
+
+/** "Aim (+1), Range (+2)", or "none". */
+function huBenefitText(list) {
+  return list && list.length ? list.map(b => `${huEsc(b.label)} (+${b.value})`).join(', ') : 'none';
+}
+
+function huOptionSelect(name, options, selected) {
+  return `<select name="${name}" style="width: 100%;">` +
+    options.map(o => `<option value="${o.id}"${o.id === selected ? ' selected' : ''}>${o.label}</option>`).join('') +
+    `</select>`;
+}
+
+function huEsc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** The "Roll with" list: grouped sheet entries, a forced first choice, and Other. */
+function huSourceSelect(sources, type, selectedIdx) {
+  const prompt = type === 'defense' ? 'Choose what you defend with…'
+    : type === 'attack' ? 'Choose what you attack with…' : 'Choose what you roll…';
+  let html = `<select name="rollWith" style="width: 100%;">` +
+    `<option value=""${selectedIdx === null ? ' selected' : ''}>${prompt}</option>`;
+  let group = null;
+  sources.forEach((s, i) => {
+    if (s.group !== group) {
+      if (group !== null) html += '</optgroup>';
+      group = s.group;
+      html += `<optgroup label="${huEsc(group)}">`;
+    }
+    html += `<option value="${i}"${i === selectedIdx ? ' selected' : ''}>${huEsc(s.label)} ${s.pool}</option>`;
+  });
+  if (group !== null) html += '</optgroup>';
+  html += `<option value="other"${selectedIdx === 'other' ? ' selected' : ''}>Other (type the pool)</option></select>`;
+  return html;
+}
+
+/** Index of the entry the dialog was opened from, matched the way the sheet keys its icons. */
+function huFindSource(sources, key, pool) {
+  if (!key) return null;
+  const k = huPlainName(key).toLowerCase();
+  const p = String(pool || '').toUpperCase();
+  let idx = sources.findIndex(s => huPlainName(s.key).toLowerCase() === k && s.pool === p);
+  if (idx < 0) idx = sources.findIndex(s => huPlainName(s.key).toLowerCase() === k);
+  return idx < 0 ? null : idx;
+}
+
+/** Map an attack maneuver to what the defender should pick under Incoming. */
+function huIncomingFor(attackOptionId) {
+  return ['critical', 'precision', 'tactical', 'grapple'].includes(attackOptionId) ? attackOptionId : 'standard';
+}
+
+/**
+ * The roll window. One kind of roll per window: the sheet's Action, Attack
+ * and Defense buttons each open their own; a dice icon asks first.
+ *
+ * opts: {
+ *   tab        'action' | 'attack' | 'defense'
+ *   pool       rating of the row it was opened from (e.g. '3D')
+ *   source     that row's name; sourceType its kind (aptitude, power...)
+ *   kbItemId   Power whose Knockback settings apply to an attack
+ *   linked     attack details when opened from an attack card's Defend button
+ * }
+ */
+function huOpenRollDialog(sheet, opts = {}) {
+  const actorType = sheet.actor.type;
+  const type = opts.tab || 'action';
+  const linked = opts.linked || null;
+  const sources = huRollSources(sheet.actor);
+  let selectedIdx = opts.source ? huFindSource(sources, opts.source, opts.pool) : null;
+  if (opts.source && selectedIdx === null) {
+    // Opened from something the list doesn't carry (a Situation, say):
+    // put it at the top so it's still the selection.
+    sources.unshift({ group: 'This roll', label: huPlainName(opts.source), pool: opts.pool || '0D', name: opts.source, key: opts.source });
+    selectedIdx = 0;
+  }
+  if (selectedIdx !== null && opts.kbItemId && !sources[selectedIdx].itemId) {
+    sources[selectedIdx].itemId = opts.kbItemId;
+    sources[selectedIdx].subIndex = opts.kbSubIndex ?? null;
+  }
+  const pool = selectedIdx !== null ? sources[selectedIdx].pool : (opts.pool || '0D');
+  const sourceName = selectedIdx !== null ? sources[selectedIdx].name : '';
+
+  const auto = type === 'action' && sourceName ? huAutoActionOption(sourceName) : null;
+  const actionId = auto || 'standard';
+  const actionOpt = huRollOption('action', actionId);
+
+  // Dice an Action option puts in the pool field, or null to leave it alone.
+  const presetPool = (o, base, name) => {
+    if (!o || !o.pool) return null;
+    if (o.pool === 'source') return name ? base : null;
+    if (o.poolFromSource && name) return o.poolFromSource(parseInt(base, 10) || 0);
+    return o.pool;
+  };
+  const startPool = (type === 'action' && presetPool(actionOpt, pool, sourceName)) || pool;
+  const startTn = type === 'action' && actionOpt.tn !== null && actionOpt.tn !== undefined ? actionOpt.tn : 0;
+
+  const typeLabel = { action: 'Action', attack: 'Attack', defense: 'Defense' }[type];
+  const incoming = linked ? huIncomingFor(linked.optionId) : 'standard';
+  const linkedNote = linked ? `<div class="hu-roll-linked">Defending against <strong>${huEsc(linked.attackerName)}</strong>` +
+      (linked.sourceLabel ? ` — ${huEsc(linked.sourceLabel)}` : '') +
+      `: Attack Count <strong>${linked.attackCount}</strong>` +
+      (linked.optionId && linked.optionId !== 'standard' ? `, ${huRollOption('attack', linked.optionId)?.label || ''}` : '') +
+      `</div>` : '';
+
+  const panel = {
+    action: `
+      ${huOptionSelect('actionOpt', huRollOptions('action', actorType), actionId)}
+      <p class="hu-roll-desc" data-for="action"></p>`,
+    attack: `
+      ${huOptionSelect('attackOpt', huRollOptions('attack', actorType), 'standard')}
+      <p class="hu-roll-desc" data-for="attack"></p>
+      <div class="form-group hu-sub" data-sub="critical" style="${HU_FIELD}"><label>Dice sacrificed:</label>
+        <input type="number" name="sacrifice" value="1" min="0" style="${HU_INPUT}" /></div>
+      <div class="form-group hu-sub" data-sub="precision" style="${HU_FIELD}"><label>Aimed at:</label>
+        <select name="aimedAt"><option>Fortitude</option><option>Reaction</option><option>Mind</option><option>Composure</option></select></div>
+      <div class="form-group hu-sub" data-sub="tactical"><label>Intended effect:</label>
+        <input type="text" name="tacticalEffect" placeholder="e.g. knock the gun away" style="width: 100%;" /></div>
+      <div class="form-group hu-sub" data-sub="multi" style="${HU_FIELD}"><label>Targets:</label>
+        <input type="number" name="targets" value="2" min="1" style="${HU_INPUT}" /></div>
+      ${huBenefitChecklist('attack', actorType)}`,
+    defense: `
+      ${huOptionSelect('defenseOpt', huRollOptions('defense', actorType), 'standard')}
+      <p class="hu-roll-desc" data-for="defense"></p>
+      <div class="form-group" style="display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin-top: 6px;">
+        <label>Incoming:</label>${huOptionSelect('incomingOpt', HU_ROLL_OPTIONS.incoming, incoming)}</div>
+      <div class="form-group hu-sub-in" data-sub="critical" style="${HU_FIELD}"><label>Dice the attacker sacrificed:</label>
+        <input type="number" name="critSacrifice" value="${linked?.sacrifice ?? 1}" min="0" style="${HU_INPUT}" /></div>
+      ${linked
+        ? `<p class="hu-benefit-attacker">Attacker's Benefits: <strong>${huBenefitText(linked.benefits)}</strong></p>`
+        : `<div class="form-group" style="${HU_FIELD}"><label title="Total of the Benefits the attacker claimed; the card nets them against yours">Attacker's Benefits:</label>
+            <input type="number" name="attackerBenefit" value="0" min="0" style="${HU_INPUT}" /></div>`}
+      ${huBenefitChecklist('defense', actorType)}`
+  }[type];
+
+  const content = `
+    <form class="hu-roll-dialog" data-tab="${type}">
+      ${linkedNote}
+      <div class="form-group hu-roll-with"><label>${type === 'defense' ? 'Defend with' : 'Roll with'}:</label>
+        ${huSourceSelect(sources, type, selectedIdx)}</div>
+      <div class="hu-roll-body">
+        <div class="hu-roll-fields">
+          <div class="form-group" style="${HU_FIELD}"><label>Dice Pool:</label>
+            <input type="text" name="pool" value="${startPool}" style="${HU_INPUT}" /></div>
+          ${type === 'action' ? `<div class="form-group" style="${HU_FIELD}"><label>TN:</label>
+            <input type="number" name="tn" value="${startTn}" style="${HU_INPUT}" /></div>` : ''}
+          ${type === 'defense' ? `<div class="form-group" style="${HU_FIELD}"><label>Attack Count:</label>
+            <input type="number" name="attackCount" value="${linked ? linked.attackCount : 0}" style="${HU_INPUT}" /></div>` : ''}
+          <div class="form-group" style="${HU_FIELD}">
+            <label title="Action Dice add; Split Action, repeated Physical/Mental Defense and drained Attributes subtract">Dice &plusmn;:</label>
+            <input type="text" name="modifier" value="0D" placeholder="+/-" style="${HU_INPUT}" /></div>
+          ${type === 'action' ? `<div class="form-group" style="${HU_FIELD}">
+            <label title="Net the Benefits on both sides first; only the favored side enters the difference (max +2). On static checks, Benefits against you raise the TN instead.">Benefit:</label>
+            <select name="benefit" style="${HU_INPUT}"><option value="0">&mdash;</option><option value="1">+1</option><option value="2">+2</option></select></div>` : ''}
+          <div class="form-group"><label><input type="checkbox" name="double" /> Double Roll</label></div>
+        </div>
+        <div class="hu-roll-panel">${panel}</div>
+      </div>
+    </form>`;
+
+  const readSpec = (form) => {
+    const num = (n) => parseInt(form.find(`[name="${n}"]`).val(), 10) || 0;
+    const pick = form.find('[name="rollWith"]').val();
+    const src = pick !== '' && pick !== 'other' ? sources[parseInt(pick, 10)] : null;
+    return {
+      type,
+      pool: form.find('[name="pool"]').val(),
+      modifier: form.find('[name="modifier"]').val() || '0D',
+      benefit: num('benefit'),
+      double: form.find('[name="double"]').prop('checked'),
+      tn: num('tn'),
+      attackCount: num('attackCount'),
+      optionId: form.find(`[name="${type}Opt"]`).val(),
+      sacrifice: Math.max(0, num('sacrifice')),
+      aimedAt: form.find('[name="aimedAt"]').val(),
+      tacticalEffect: (form.find('[name="tacticalEffect"]').val() || '').trim(),
+      targets: Math.max(1, num('targets')),
+      incomingId: form.find('[name="incomingOpt"]').val(),
+      critSacrifice: Math.max(0, num('critSacrifice')),
+      benefits: type === 'action' ? [] : huReadBenefits(form, type, form.find(`[name="${type}Opt"]`).val()),
+      attackerBenefits: linked ? (linked.benefits || [])
+        : (num('attackerBenefit') > 0 ? [{ label: 'Claimed', value: num('attackerBenefit') }] : []),
+      kbItemId: src ? (src.itemId || null) : (opts.kbItemId || null),
+      kbSubIndex: src ? src.subIndex : (opts.kbSubIndex ?? null),
+      source: src ? src.name : '',
+      sourceLabel: src ? src.label : '',
+      linked
+    };
+  };
+
+  const dialog = new HUDialog({
+    title: `${typeLabel} Roll — ${sheet.actor.name}`,
+    content,
+    buttons: {
+      roll: {
+        icon: `<i class="fas ${huDieIcon()}"></i>`,
+        label: 'Roll',
+        callback: async (html) => huExecuteRoll(sheet, readSpec(html.find('form.hu-roll-dialog')))
+      },
+      cancel: { label: 'Cancel' }
+    },
+    render: (html) => {
+      const form = html.find('form.hu-roll-dialog');
+      const app = form.closest('.app, .application, .window-app');
+      const rollButton = app.find('[data-button="roll"]');
+      // Let the window grow or shrink to fit whatever is showing: a longer
+      // description, a maneuver's extra field, or the opened Common Benefits.
+      const fit = () => { try { dialog.setPosition({ height: 'auto' }); } catch (e) { /* not rendered yet */ } };
+      form.find('details').on('toggle', fit);
+      const show = () => {
+        const opt = huRollOption(type, form.find(`[name="${type}Opt"]`).val());
+        form.find('.hu-roll-desc').text(opt ? opt.desc : '');
+        const atk = form.find('[name="attackOpt"]').val();
+        form.find('.hu-sub').each(function () { $(this).toggle($(this).data('sub') === atk); });
+        const inc = form.find('[name="incomingOpt"]').val();
+        form.find('.hu-sub-in').each(function () { $(this).toggle($(this).data('sub') === inc); });
+        if (type !== 'action') {
+          const list = huReadBenefits(form, type, form.find(`[name="${type}Opt"]`).val());
+          const sum = huBenefitSum(list);
+          form.find('.hu-benefit-sum').text(sum ? `+${sum} (${list.map(b => b.label).join(', ')})` : 'none');
+          const auto = list.filter(b => b.label === 'Full Attack' || b.label === 'Full Defense');
+          form.find('.hu-benefit-auto').html(auto.length
+            ? `<p class="hu-benefit-row"><i class="fas fa-check"></i> ${auto[0].label} (+1), from your maneuver</p>` : '');
+        }
+        // Nothing rolls until something is chosen in "Roll with".
+        const chosen = form.find('[name="rollWith"]').val() !== '';
+        rollButton.prop('disabled', !chosen).toggleClass('hu-disabled', !chosen)
+          .attr('title', chosen ? '' : 'Choose what you roll with first');
+        fit();
+      };
+      const applyAction = (opt, base, name) => {
+        if (!opt) return;
+        const dice = presetPool(opt, base, name);
+        if (dice) form.find('[name="pool"]').val(dice);
+        if (opt.tn !== null && opt.tn !== undefined) form.find('[name="tn"]').val(opt.tn);
+      };
+      form.find('[name="rollWith"]').on('change', function () {
+        const v = $(this).val();
+        if (v !== '' && v !== 'other') {
+          const s = sources[parseInt(v, 10)];
+          form.find('[name="pool"]').val(s.pool);
+          if (type === 'action') {
+            const id = huAutoActionOption(s.name);
+            if (id) {
+              form.find('[name="actionOpt"]').val(id);
+              applyAction(huRollOption('action', id), s.pool, s.name);
+            }
+          }
+        }
+        if (v === 'other') form.find('[name="pool"]').trigger('focus').trigger('select');
+        show();
+      });
+      form.find('[name="actionOpt"]').on('change', function () {
+        const pick = form.find('[name="rollWith"]').val();
+        const s = pick !== '' && pick !== 'other' ? sources[parseInt(pick, 10)] : null;
+        applyAction(huRollOption('action', $(this).val()), s ? s.pool : form.find('[name="pool"]').val(), s ? s.name : '');
+        show();
+      });
+      form.find('[name="attackOpt"], [name="defenseOpt"], [name="incomingOpt"]').on('change', show);
+      form.find('[name^="hub_"]').on('change', show);
+      form.find('[name="pool"]').on('blur', function () {
+        const val = $(this).val().toString().trim().toUpperCase();
+        if (!val) { $(this).val('0D'); return; }
+        const m = val.match(/^(\d+)[dD]?$/);
+        if (m) $(this).val(m[1] + 'D');
+      });
+      form.find('[name="modifier"]').on('blur', function () {
+        const val = $(this).val().toString().trim().toUpperCase();
+        if (!val) { $(this).val('0D'); return; }
+        const m = val.match(/^([+-]?\d+)[dD]?$/);
+        if (m) $(this).val(parseInt(m[1], 10) + 'D');
+      });
+      show();
+    },
+    default: 'roll'
+  }, { width: 560, height: 'auto', classes: ['dialog', 'hu-roll-window'] });
+  dialog.render(true);
+}
+
+/* ------------------------------------ */
+/* Defend From an Attack Card           */
+/* ------------------------------------ */
+
+/**
+ * Who clicks Defend decides who defends: the GM's selected token, otherwise
+ * the player's selected token or assigned character.
+ */
+function huDefenderActor() {
+  const token = canvas?.tokens?.controlled?.[0];
+  if (token?.actor) return token.actor;
+  return game.user?.character || null;
+}
+
+function huDefendFromMessage(message) {
+  const data = message.getFlag?.('heroes-unbound-d10', 'attack');
+  if (!data) return;
+  const actor = huDefenderActor();
+  if (!actor) {
+    ui.notifications?.warn('Select the defending token first (or assign yourself a character).');
+    return;
+  }
+  if (!actor.isOwner) {
+    ui.notifications?.warn(`You don't control ${actor.name}.`);
+    return;
+  }
+  huOpenRollDialog(actor.sheet, { tab: 'defense', linked: data });
+}
+
+/* ------------------------------------ */
+/* Roll Engine                          */
+/* ------------------------------------ */
+
+/** Roll a pool (with an optional Double Roll) and return dice text. */
+async function huRollPool(sheet, dice, double, suffix = '') {
+  if (dice <= 0) {
+    return { roll: await new Roll('0').evaluate(), result: 0, lines: [], zero: true };
+  }
+  const roll = await new Roll(`${dice}d${huDieSize()}`).evaluate();
+  let best = roll, result = sheet._countSuccesses(roll);
+  if (!double) return { roll, result, lines: [`[${sheet._formatDice(roll)}]${suffix}`], zero: false, double: false };
+  // Double Roll: show both rolls with their successes, then what's kept.
+  const roll2 = await new Roll(`${dice}d${huDieSize()}`).evaluate();
+  const r2 = sheet._countSuccesses(roll2);
+  const lines = [
+    `Roll 1: [${sheet._formatDice(roll)}] → ${huPlural(result, 'success', 'successes')}`,
+    `Roll 2: [${sheet._formatDice(roll2)}] → ${huPlural(r2, 'success', 'successes')}`
+  ];
+  if (r2 > result) { best = roll2; result = r2; }
+  lines.push(`<em>Double Roll: keeping ${result}</em>`);
+  return { roll: best, result, lines, zero: false, double: true };
+}
+
+/** Show a secondary roll (bonus dice) with Dice So Nice, if it's installed. */
+async function huShowRoll(roll) {
+  if (game.dice3d?.showForRoll) {
+    try { await game.dice3d.showForRoll(roll, game.user, true); } catch (e) { /* cosmetic */ }
+  }
+}
+
+/**
+ * Roll whatever the dialog describes and post one chat card that says what
+ * happens. spec comes from huOpenRollDialog's readSpec.
+ */
+async function huExecuteRoll(sheet, spec) {
+  const type = spec.type;
+  const opt = huRollOption(type, spec.optionId) || huRollOption(type, 'standard');
+  const base = sheet._parseDiceString(spec.pool);
+  let adjust = sheet._parseModifierString(spec.modifier);
+  const notes = [];
+
+  // A kinetic Hazard's Knockback comes from the Hazard itself.
+  if (type === 'attack' && sheet.actor.type === 'hazard') spec.kbItemId = '__hazard';
+  if (type === 'attack' && opt.id === 'critical' && spec.sacrifice > 0) {
+    adjust -= spec.sacrifice;
+    notes.push(`${spec.sacrifice}D sacrificed for a Critical Strike.`);
+  }
+  if (type === 'attack' && opt.id === 'multi' && spec.targets > 1) {
+    adjust -= (spec.targets - 1);
+    notes.push(`${spec.targets} targets: &minus;${spec.targets - 1}D to every attack. Roll once per target.`);
+  }
+  const dice = base + adjust;
+
+  const title = { action: 'Action Roll', attack: 'Attack Roll', defense: 'Defense Roll' }[type];
+  let flavor = `<div class="hu-chat hu-chat-${type}"><h3>${title}</h3>`;
+  if (opt.id !== 'standard') flavor += `<p class="hu-chat-sub">${opt.label}</p>`;
+  if (spec.sourceLabel) flavor += `<p class="hu-chat-with">${huEsc(spec.sourceLabel)}</p>`;
+  if (type === 'defense' && spec.linked) {
+    const l = spec.linked;
+    flavor += `<p class="hu-chat-vs">vs ${huEsc(l.attackerName)}${l.sourceLabel ? ' — ' + huEsc(l.sourceLabel) : ''}</p>`;
+  }
+  for (const n of notes) flavor += `<p>${n}</p>`;
+
+  const suffix = type === 'action' && spec.tn > 0 ? ` vs TN ${spec.tn}`
+    : '';
+  const rolled = await huRollPool(sheet, dice, spec.double, suffix);
+  if (rolled.zero) {
+    flavor += `<p>Pool: ${huPoolText(base, adjust)} &mdash; a pool at 0D or below can't be rolled. 0 successes.</p>`;
+  } else {
+    if (rolled.double) {
+      flavor += `<p>Rolled ${huPoolText(base, adjust)} twice:</p>`;
+      for (const l of rolled.lines) flavor += `<p>${l}</p>`;
+    } else {
+      flavor += `<p>Rolled ${huPoolText(base, adjust)}: ${rolled.lines[0]}</p>`;
+    }
+  }
+  let total = rolled.result;
+  if (spec.benefit > 0) {
+    flavor += `<p>${huPlural(total, 'success', 'successes')} + ${huBenefitLabel(spec.benefit)}</p>`;
+    total += spec.benefit;
+  }
+
+  const solo = sheet.actor.type === 'crowd';
+  const message = { speaker: ChatMessage.getSpeaker({ actor: sheet.actor }) };
+  if (type === 'action') flavor += huActionCard(opt, spec, total, base, solo);
+  else if (type === 'attack') {
+    flavor += huAttackCard(sheet, opt, spec, total, rolled);
+    message.flags = { 'heroes-unbound-d10': { attack: {
+      attackCount: total,
+      optionId: opt.id,
+      sacrifice: opt.id === 'critical' ? spec.sacrifice : 0,
+      aimedAt: opt.id === 'precision' ? spec.aimedAt : '',
+      tacticalEffect: opt.id === 'tactical' ? spec.tacticalEffect : '',
+      kbItemId: spec.kbItemId || null,
+      kbSubIndex: spec.kbSubIndex ?? null,
+      actorUuid: sheet.actor.uuid || null,
+      attackerName: sheet.actor.name,
+      sourceLabel: spec.sourceLabel || '',
+      benefits: spec.benefits || [],
+      dice: (rolled.roll.terms?.[0]?.results || []).map(r => r.result)
+    } } };
+  } else flavor += await huDefenseCard(sheet, opt, spec, total, solo);
+
+  rolled.roll.toMessage({ ...message, flavor: flavor + '</div>' });
+}
+
+function huActionCard(opt, spec, total, base, solo) {
+  const tn = spec.tn;
+  const margin = total - tn;
+  const success = tn <= 0 || total >= tn;
+  const level = tn > 0 ? huLevelFromMargin(margin) : 0;
+  let out = '';
+  if (tn > 0) {
+    out += `<p>Count: <strong>${total}</strong> vs TN: <strong>${tn}</strong> (Margin: ${margin >= 0 ? '+' : ''}${margin})</p>`;
+    out += success
+      ? `<p><strong class="hu-success">✓ Success Level: ${level} (${HU_LEVEL_NAMES[level]})</strong></p>`
+      : `<p><strong class="hu-failure">✗ FAILURE</strong></p>`;
+  } else {
+    out += `<p><strong class="hu-callout">Success Total: ${total}</strong></p>`;
+  }
+  const text = opt.outcome({ total, tn, success, level, margin, rating: base, source: spec.source, solo });
+  if (text) out += `<div class="hu-outcome">${text}</div>`;
+  return out;
+}
+
+const HU_DEFEND_BUTTON = `<button type="button" class="hu-defend-btn"><i class="fas fa-shield-alt"></i> Defend</button>`;
+
+function huAttackCard(sheet, opt, spec, total, rolled) {
+  const claimed = spec.benefits || [];
+  let out = `<p><strong class="hu-callout">Attack Count: ${total}</strong>${claimed.length ? ' <span class="hu-before">before Benefits</span>' : ''}</p>`;
+  if (claimed.length) {
+    out += `<p class="hu-benefit-line">Claimed: ${huBenefitText(claimed)}. Netted against the defender's on the defense card.</p>`;
+  }
+  const kbItem = huKbSource(sheet.actor, spec.kbItemId, spec.kbSubIndex);
+  if (sheet.actor.type === 'hazard') {
+    out += huNote('<strong>One roll against everyone exposed.</strong> Each target defends separately: select your token and click Defend.');
+  }
+
+  if (opt.id === 'critical' && spec.sacrifice > 0) {
+    out += `<div class="hu-outcome">` +
+      huNote(`If it hits, the defense card rolls ${spec.sacrifice * 2}D bonus dice and adds their successes before counting consequences${kbItem?.system?.knockback ? ', and checks Knockback' : ''}.`) +
+      `</div>`;
+  } else if (opt.id === 'precision') {
+    out += `<div class="hu-outcome">` + huOutcome(`Aimed at ${huEsc(spec.aimedAt)}.`) +
+      huNote(`If it hits, it inflicts one fewer consequence, and all of them go to ${huEsc(spec.aimedAt)}.`) + `</div>`;
+  } else if (opt.id === 'tactical') {
+    out += `<div class="hu-outcome">` + huOutcome(spec.tacticalEffect ? `Intended effect: ${huEsc(spec.tacticalEffect)}.` : 'Tactical Strike.') +
+      huNote('No consequences: if it hits, the target\'s opposition gains a Benefit instead. The GM decides how the effect plays out.') + `</div>`;
+  } else if (opt.id === 'grapple') {
+    out += `<div class="hu-outcome">` + huNote('If it hits, the target is held; each Success Level above Basic also inflicts one consequence.') + `</div>`;
+  } else if (opt.id === 'fullAttack') {
+    out += `<div class="hu-outcome">` + huNote('Until the start of your next Panel: +1 on your attacks, and opponents gain +1 against your defenses.') + `</div>`;
+  }
+
+  // Knockback uses the final total. With Benefits claimed, that total
+  // depends on the defender's Benefits, so the defense card works it out.
+  if (!['critical', 'tactical', 'grapple'].includes(opt.id)) {
+    if (!claimed.length) out += huKnockbackBlock(kbItem, total, rolled.roll);
+    else if (kbItem?.system?.knockback && huMaxFaceCount(rolled.roll)) {
+      out += `<p class="hu-kb"><strong>Knockback:</strong> possible; the defense card works out the distance once Benefits are netted.</p>`;
+    }
+  }
+  out += `<div class="hu-defend-row">${HU_DEFEND_BUTTON}<span>Select your token first.</span></div>`;
+  return out;
+}
+
+async function huDefenseCard(sheet, opt, spec, rawTotal, solo) {
+  const linked = spec.linked;
+  const inc = spec.incomingId || 'standard';
+  const who = opt.id === 'defendOther' ? 'your ally' : (solo ? 'the target' : 'you');
+  let out = '';
+
+  // Net the two sides' Benefits, cap at +2, and add it to the favored side.
+  const atkList = spec.attackerBenefits || [];
+  const defList = spec.benefits || [];
+  const atkSum = huBenefitSum(atkList), defSum = huBenefitSum(defList);
+  const raw = atkSum - defSum;
+  const net = Math.max(-2, Math.min(2, raw));
+  const attack = spec.attackCount + Math.max(net, 0);
+  const total = rawTotal + Math.max(-net, 0);
+  if (atkSum || defSum) {
+    const names = (list) => list.length
+      ? list.map(b => huEsc(b.label) + (b.value > 1 ? ` (+${b.value})` : '')).join(', ') : 'none';
+    const result = net > 0 ? `Attacker +${net}` : net < 0 ? `Defender +${-net}` : 'they cancel out';
+    out += `<div class="hu-benefit-block">` +
+      `<div><strong>Attacker</strong> +${atkSum}: ${names(atkList)}</div>` +
+      `<div><strong>Defender</strong> +${defSum}: ${names(defList)}</div>` +
+      `<div class="hu-benefit-net">Net: ${result}${Math.abs(raw) > 2 ? ' (capped at +2)' : ''}</div>` +
+      `</div>`;
+  }
+  const plus = (n, b) => (b > 0 ? ` (${n} + ${b})` : '');
+  out += `<p>Defense Count: <strong>${total}</strong>${plus(rawTotal, Math.max(-net, 0))} vs Attack Count: <strong>${attack}</strong>${plus(spec.attackCount, Math.max(net, 0))}</p>`;
+  if (total === attack) out += `<p class="hu-tie-note">A tie hits: the defense has to beat the attack.</p>`;
+
+  // Knockback here, when it depends on the netted total (Benefits claimed)
+  // or on bonus dice (Critical Strike). Counts the attack's own dice too.
+  const kbHere = (full, extraResults = []) => {
+    if (!linked?.kbItemId || !linked.actorUuid || typeof fromUuidSync !== 'function') return '';
+    const attacker = fromUuidSync(linked.actorUuid);
+    const item = huKbSource(attacker, linked.kbItemId, linked.kbSubIndex);
+    const results = [...(linked.dice || []), ...extraResults].map(r => ({ result: r }));
+    return huKnockbackBlock(item, full, { terms: [{ results }] });
+  };
+  if (inc !== 'standard') out += `<p class="hu-chat-sub">Incoming: ${huRollOption('incoming', inc).label}</p>`;
+
+  const margin = attack - total;
+  if (margin < 0) {
+    out += `<p><strong class="hu-success">✓ DEFENDED — No effect</strong></p>`;
+    if (opt.id === 'fullDefense') out += huNote('Full Defense: +1 on your defenses until the start of your next Panel.');
+    return out;
+  }
+
+  const knockout = solo
+    ? 'rating reduced to 0D; out of the fight'
+    : (opt.id === 'defendOther' ? 'all of your ally\'s Resistances reduced to 0D; they are incapacitated' : 'all Resistances reduced to 0D; target incapacitated');
+  const hitLine = (cons) => `<p><strong class="hu-failure">✗ HIT — ${huPlural(cons, 'Consequence', 'Consequences')}${opt.id === 'defendOther' ? ' to your ally' : ''}</strong></p>`;
+  // Hazards lose 1D per consequence and dissipate at 0D (p.94).
+  const isHazard = sheet.actor.type === 'hazard';
+  const hzNow = isHazard ? sheet._parseDiceString(sheet.actor.system?.rating?.current || '0D') : 0;
+  const hazardHit = (cons) => {
+    const left = hzNow - cons;
+    return hitLine(cons) + huOutcome(left > 0
+      ? `The Hazard loses ${cons}D: ${hzNow}D → ${left}D.`
+      : `The Hazard loses ${cons}D (${hzNow}D → 0D) and dissipates.`);
+  };
+
+  if (inc === 'critical') {
+    // The attack hit, so now the bonus dice are rolled, in the open.
+    const n = spec.critSacrifice * 2;
+    let bonus = 0, bonusRoll = null;
+    if (n > 0) {
+      bonusRoll = await new Roll(`${n}d${huDieSize()}`).evaluate();
+      await huShowRoll(bonusRoll);
+      bonus = sheet._countSuccesses(bonusRoll);
+      out += `<p>Critical Strike bonus dice (${n}D): [${sheet._formatDice(bonusRoll)}] &rarr; +${bonus}</p>`;
+    }
+    const full = attack + bonus;
+    out += `<p>${attack} + ${bonus} bonus = <strong>${full}</strong> for consequences.</p>`;
+    const m = full - total;
+    if (isHazard) out += hazardHit(m + 1);
+    else if (m >= 5) out += `<p><strong class="hu-failure">✗ BEAT THE DEFENSE BY 5+ — ${knockout}</strong></p>`;
+    else out += hitLine(m + 1);
+    // Knockback counts the attack's dice and the bonus dice together.
+    out += kbHere(full, (bonusRoll?.terms?.[0]?.results || []).map(r => r.result));
+  } else if (inc === 'precision') {
+    const cons = margin >= 5 ? 5 : margin;
+    const where = linked?.aimedAt || 'the Resistance the attacker declared';
+    if (cons <= 0) out += `<p><strong class="hu-callout">HIT — but a Basic Precision Strike inflicts no consequences</strong></p>`;
+    else {
+      out += isHazard ? hazardHit(cons) : hitLine(cons) + huNote(`All of them go to ${huEsc(where)}.`);
+      if (atkSum) out += kbHere(attack);
+    }
+  } else if (inc === 'tactical') {
+    const level = huLevelFromMargin(margin);
+    out += `<p><strong class="hu-failure">✗ TACTICAL STRIKE LANDS — Success Level ${level} (${HU_LEVEL_NAMES[level]})</strong></p>`;
+    if (linked?.tacticalEffect) out += huOutcome(`Intended effect: ${huEsc(linked.tacticalEffect)}.`);
+    out += huNote(`No consequences. Instead, ${who === 'you' ? 'your' : who + '\'s'} opposition gains a Minor Benefit (+1) until the end of ${who === 'you' ? 'your' : 'their'} next Panel.` +
+      (level > 1 ? ` The attacker makes ${huPlural(level - 1, 'more choice', 'more choices')}: upgrade it to Major (+2) once, and/or add one Panel per choice.` : '') +
+      ' The GM decides how the declared effect plays out.');
+    out += huNote(`<strong>Keep track:</strong> while it lasts, tick Other +${level > 1 ? '1 or +2' : '1'} on rolls against ${who === 'you' ? 'you' : who === 'your ally' ? 'your ally' : 'the target'}.`);
+  } else if (inc === 'grapple') {
+    const level = huLevelFromMargin(margin);
+    const cons = level - 1;
+    out += `<p><strong class="hu-failure">✗ GRAPPLED — ${who === 'you' ? 'you are' : who + ' is'} held</strong></p>`;
+    out += huNote('Movement and freedom of action are restricted; Powers whose Fictional Elements work around the hold still work. The GM rules on the details.' +
+      (cons > 0 ? ` The hold also inflicts ${huPlural(cons, 'consequence', 'consequences')}.` : '') +
+      ` To break free, spend a Dynamic Action on Escape a Grapple against TN ${attack}.`);
+  } else {
+    if (isHazard) out += hazardHit(margin + 1);
+    else if (margin >= 5) out += `<p><strong class="hu-failure">✗ BEAT THE DEFENSE BY 5+ — ${knockout}</strong></p>`;
+    else out += hitLine(margin + 1);
+    if (atkSum && !isHazard) out += kbHere(attack);
+  }
+  return out;
+}
+
+
+
+
+// Defend buttons on attack cards. renderChatMessageHTML hands over a plain
+// element in v13 and v14.
+Hooks.on('renderChatMessageHTML', (message, html) => {
+  const root = html instanceof HTMLElement ? html : html?.[0];
+  root?.querySelectorAll?.('.hu-defend-btn').forEach(btn => {
+    btn.addEventListener('click', (ev) => { ev.preventDefault(); huDefendFromMessage(message); });
+  });
+});
+
 Hooks.once('init', async function() {
   console.log('Heroes Unbound | Initializing system');
 
@@ -467,9 +1986,9 @@ Hooks.once('init', async function() {
   // Register color theme setting
   game.settings.register('heroes-unbound-d10', 'colorTheme', {
     name: 'Color Theme',
-    hint: 'Choose your preferred color scheme for character sheets',
+    hint: 'Retired in 9.49.0: item editors and classic sheets now use one fixed look. Kept registered so stored values still read.',
     scope: 'client',
-    config: true,
+    config: false,
     type: String,
     choices: {
       'comic': 'Bronze Age',
@@ -500,9 +2019,9 @@ Hooks.once('init', async function() {
 
   game.settings.register('heroes-unbound-d10', 'forceOwnTheme', {
     name: 'Always Use My Theme',
-    hint: 'Ignore per-sheet themes and render every sheet in the Color Theme chosen above.',
+    hint: 'Retired in 9.49.0 with the Color Theme.',
     scope: 'client',
-    config: true,
+    config: false,
     type: Boolean,
     default: false,
     onChange: () => {
@@ -510,14 +2029,7 @@ Hooks.once('init', async function() {
     }
   });
 
-  game.settings.registerMenu('heroes-unbound-d10', 'customThemeMenu', {
-    name: 'Custom Theme',
-    label: 'Edit Custom Theme\u2026',
-    hint: 'Set your own stock, ink, banners and item cards. Select "Custom" as the Color Theme to use them.',
-    icon: 'fas fa-palette',
-    type: HUCustomThemeConfig,
-    restricted: false
-  });
+  // The Custom Theme menu was retired with the Color Theme in 9.49.0.
 
   // Register Panel Initiative Mode setting (draw-one-at-a-time vs reveal-full-order)
   game.settings.register('heroes-unbound-d10', 'panelInitiativeMode', {
@@ -566,27 +2078,34 @@ Hooks.once('init', async function() {
     vehicle: 'TYPES.Actor.vehicle'
   };
 
-  // Register sheet applications
+  // Register sheet applications. Since 9.50.0 the Comic Page sheets are the
+  // only actor sheets. The classic sheet classes stay in this file because the
+  // Comic Page sheets extend them (rolls, drag and drop, edit mode, printing).
   HUActors.unregisterSheet('core', HUActorSheet);
-  HUActors.registerSheet('heroes-unbound-d10', HeroSheet, {
+  HUActors.registerSheet('heroes-unbound-d10', HeroComicSheet, {
     types: ['hero'],
     makeDefault: true,
-    label: 'TYPES.Actor.hero'
+    label: 'HUD10.Sheet.HeroComic'
   });
-  HUActors.registerSheet('heroes-unbound-d10', CrowdSheet, {
+  HUActors.registerSheet('heroes-unbound-d10', CrowdComicSheet, {
     types: ['crowd'],
     makeDefault: true,
-    label: 'TYPES.Actor.crowd'
+    label: 'HUD10.Sheet.CrowdComic'
   });
-  HUActors.registerSheet('heroes-unbound-d10', BaseSheet, {
+  HUActors.registerSheet('heroes-unbound-d10', HazardComicSheet, {
+    types: ['hazard'],
+    makeDefault: true,
+    label: 'HUD10.Sheet.HazardComic'
+  });
+  HUActors.registerSheet('heroes-unbound-d10', BaseComicSheet, {
     types: ['baseops'],
     makeDefault: true,
-    label: 'TYPES.Actor.baseops'
+    label: 'HUD10.Sheet.BaseComic'
   });
-  HUActors.registerSheet('heroes-unbound-d10', VehicleSheet, {
+  HUActors.registerSheet('heroes-unbound-d10', VehicleComicSheet, {
     types: ['vehicle'],
     makeDefault: true,
-    label: 'TYPES.Actor.vehicle'
+    label: 'HUD10.Sheet.VehicleComic'
   });
 
   HUItems.unregisterSheet('core', HUItemSheet);
@@ -754,10 +2273,20 @@ Hooks.once('init', async function() {
       if (!actor) return null;
       const power = actor.items.find(i =>
         i.type === 'power' && /super\s*speed/i.test(i.name || '') && i.system?.hasUses);
-      if (!power) return null;
-      const uses = Array.isArray(power.system.uses) ? power.system.uses : [];
-      const remaining = uses.filter(u => !u).length;
-      return { power, remaining, uses };
+      if (power) {
+        const uses = Array.isArray(power.system.uses) ? power.system.uses : [];
+        return { power, remaining: uses.filter(u => !u).length, uses, subIndex: null };
+      }
+      // A Super Speed Sub-Power (a speedster form, say) with use boxes.
+      for (const p of actor.items.filter(i => i.type === 'power')) {
+        const rows = p.system?.subPowers || [];
+        const i = rows.findIndex(r => r.hasUses && /super\s*speed/i.test(r.name || '') && huRowIsActive(p, r));
+        if (i >= 0) {
+          const uses = huSubUses(rows[i]);
+          return { power: p, remaining: uses.filter(u => !u).length, uses, subIndex: i };
+        }
+      }
+      return null;
     } catch (e) { return null; }
   }
 
@@ -770,7 +2299,12 @@ Hooks.once('init', async function() {
     const uses = [...speed.uses];
     const idx = uses.findIndex(u => !u);
     if (idx >= 0) uses[idx] = true;
-    await speed.power.update({ 'system.uses': uses });
+    if (speed.subIndex === null) await speed.power.update({ 'system.uses': uses });
+    else {
+      const rows = (speed.power.system.subPowers || []).map(r => ({ ...r }));
+      rows[speed.subIndex].uses = uses;
+      await speed.power.update({ 'system.subPowers': rows });
+    }
     const drawn = combat.combatants.filter(c => c.initiative !== null && c.initiative !== undefined);
     const currentMin = drawn.length ? Math.min(...drawn.map(c => c.initiative)) : 1;
     // Slot the seizer JUST ABOVE the just-drawn combatant (the one at currentMin):
@@ -899,9 +2433,14 @@ Hooks.once('init', async function() {
 /* ------------------------------------ */
 
 async function preloadHandlebarsTemplates() {
-  // Every sheet is a single self-contained template; there are no partials
-  // to preload. Kept as a hook point in case partials return.
-  return huLoadTemplates([]);
+  // Shared pieces of the Comic Page Base and Vehicle sheets, used as
+  // partials by their full path.
+  return huLoadTemplates([
+    'systems/heroes-unbound-d10/templates/sheets/actor/parts/hcp-distinctions.hbs',
+    'systems/heroes-unbound-d10/templates/sheets/actor/parts/hcp-powers.hbs',
+    'systems/heroes-unbound-d10/templates/sheets/actor/parts/hcp-footer.hbs',
+    'systems/heroes-unbound-d10/templates/sheets/actor/parts/hcp-qualities.hbs'
+  ]);
 }
 
 function registerHandlebarsHelpers() {
@@ -921,6 +2460,17 @@ function registerHandlebarsHelpers() {
 
   Handlebars.registerHelper('eq', function(a, b) {
     return a === b;
+  });
+
+  // Multiform and Omni-Power ratings are budgets, so they get no dice icon.
+  Handlebars.registerHelper('huRollablePower', function(name) {
+    return huIsRollablePower(name);
+  });
+
+  // Situations that are rolled (Unluck, Enrage, Dependence, Susceptibility,
+  // Side Effect) get a quick-roll icon on the hero sheet.
+  Handlebars.registerHelper('huRollableSituation', function(name) {
+    return huIsRollableSituation(name);
   });
 
   // Format item names: parentheses and colons trigger regular weight text
@@ -1015,7 +2565,10 @@ class HeroSheet extends HUActorSheet {
     for (let item of this.actor.items) {
       const itemData = item.toObject(false);
       // Parse markdown in descriptions only
-      if (itemData.system.description) {
+      if (itemData.type === 'power') {
+        // Description plus the Sub-Powers table, drawn as forms and rows.
+        itemData.system.parsedDescription = huPowerDescriptionHtml(itemData.system, itemData._id, 'power', { name: itemData.name, activeForm: itemData.flags?.['heroes-unbound-d10']?.activeForm, omniActive: itemData.flags?.['heroes-unbound-d10']?.omniActive });
+      } else if (itemData.system.description) {
         // Sub-entry rolls inherit a source label matching the parent item
         // type (power, situation, etc.) so the roll dialog reads correctly.
         const rollSource = itemData.type === 'situation' ? 'situation' : 'power';
@@ -1061,6 +2614,9 @@ class HeroSheet extends HUActorSheet {
 
     // Calculate balance ledger (corner block + bottom bar)
     context.balanceLedger = this._calculateBalanceLedger(context);
+
+    // Rulebook checks for the build, listed under the balance row.
+    context.buildWarnings = huBuildWarnings(context, context.balanceLedger);
 
     return context;
   }
@@ -1287,13 +2843,6 @@ class HeroSheet extends HUActorSheet {
     return `${num}D`;
   }
 
-  async _rollFractionalDie() {
-    // Roll one die with fractional rules: 1=0, anything else=1 (max face capped at 1)
-    const roll = await new Roll(`1d${huDieSize()}`).evaluate();
-    const die = roll.total;
-    const successes = die === 1 ? 0 : 1;
-    return { roll, raw: die, result: successes };
-  }
 
   _countSuccesses(roll) {
     return roll.terms[0].results.reduce((total, r) => {
@@ -1475,6 +3024,65 @@ class HeroSheet extends HUActorSheet {
       },
       default: 'save'
     }).render(true);
+  }
+
+  /**
+   * Extra movement modes listed under Run: system.moves, an array of
+   * { label, value } typed by hand (Fly, Swim, Swing...). Run itself stays
+   * in system.movement.
+   */
+  _moveDialog(title, move, onSave) {
+    const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    new HUDialog({
+      title,
+      content: `<form>
+        <div class="form-group"><label>Type</label><input type="text" name="label" value="${esc(move.label)}" placeholder="e.g. Fly, Swim, Swing" autofocus></div>
+        <div class="form-group"><label>Speed</label><input type="text" name="value" value="${esc(move.value)}" placeholder="e.g. 160kph / 15 hexes"></div>
+      </form>`,
+      buttons: {
+        save: { icon: '<i class="fas fa-check"></i>', label: 'Save', callback: html => {
+          const label = html.find('[name="label"]').val().trim();
+          const value = html.find('[name="value"]').val().trim();
+          if (label || value) onSave({ label, value });
+        }},
+        cancel: { icon: '<i class="fas fa-times"></i>', label: 'Cancel' }
+      },
+      default: 'save'
+    }).render(true);
+  }
+
+  _getMoves() {
+    const m = this.actor.system.moves;
+    return Array.isArray(m) ? foundry.utils.deepClone(m) : [];
+  }
+
+  async _onAddMove(event) {
+    event.preventDefault();
+    this._moveDialog('Add Movement', {}, move => {
+      const moves = this._getMoves();
+      moves.push(move);
+      this.actor.update({ 'system.moves': moves });
+    });
+  }
+
+  async _onEditMove(event) {
+    event.preventDefault();
+    const index = Number(event.currentTarget.dataset.index);
+    const moves = this._getMoves();
+    if (!moves[index]) return;
+    this._moveDialog('Edit Movement', moves[index], move => {
+      moves[index] = move;
+      this.actor.update({ 'system.moves': moves });
+    });
+  }
+
+  async _onDeleteMove(event) {
+    event.preventDefault();
+    const index = Number(event.currentTarget.dataset.index);
+    const moves = this._getMoves();
+    if (!moves[index]) return;
+    moves.splice(index, 1);
+    await this.actor.update({ 'system.moves': moves });
   }
 
   async _onEditMovement(event) {
@@ -1679,6 +3287,10 @@ class HeroSheet extends HUActorSheet {
     // Lifting and Movement dialogs
     html.find('[data-action="editLifting"]').click(this._onEditLifting.bind(this));
     html.find('[data-action="editMovement"]').click(this._onEditMovement.bind(this));
+    // Extra movement modes under Run (Fly, Swim, Swing...)
+    html.find('[data-action="addMove"]').click(this._onAddMove.bind(this));
+    html.find('[data-action="editMove"]').click(this._onEditMove.bind(this));
+    html.find('[data-action="deleteMove"]').click(this._onDeleteMove.bind(this));
 
     // Quick Roll from aptitudes, resistances, and powers
     html.find('[data-action="quickRoll"]').click(this._onQuickRoll.bind(this));
@@ -1718,49 +3330,17 @@ class HeroSheet extends HUActorSheet {
   async _onQuickRoll(event) {
     event.preventDefault();
     const element = event.currentTarget;
-    const source = element.dataset.source;
-    const key = element.dataset.key;
+    const key = element.dataset.key || '';
     const value = element.dataset.value || '0D';
     // The row this icon sits in carries the item id, so a Power's quick
     // roll can hand its Knockback setting to the attack card.
     const kbItemId = element.closest('[data-item-id]')?.dataset.itemId || null;
-    
-    // Format the source name for display
-    const sourceName = key.charAt(0).toUpperCase() + key.slice(1);
-    const sourceType = source.charAt(0).toUpperCase() + source.slice(1);
-    
-    const content = `
-      <div style="text-align: center; margin-bottom: 15px;">
-        <div style="font-size: 14px; font-weight: 600; margin-bottom: 5px;">${sourceType}: ${sourceName}</div>
-        <div style="font-size: 24px; font-weight: bold; color: var(--color-blue);">${value}</div>
-      </div>
-      <div style="font-size: 12px; color: #666; text-align: center;">Select a roll type:</div>
-    `;
-    
-    new HUDialog({
-      title: `Quick Roll — ${sourceName}`,
-      content: content,
-      buttons: {
-        attack: {
-          icon: '<i class="fas fa-fist-raised"></i>',
-          label: 'Attack',
-          callback: () => this._onRollAttack(null, value, kbItemId)
-        },
-        defense: {
-          icon: '<i class="fas fa-shield-alt"></i>',
-          label: 'Defense',
-          callback: () => this._onRollDefense(null, value)
-        },
-        action: {
-          icon: '<i class="fas fa-running"></i>',
-          label: 'Action',
-          callback: () => this._onRollAction(null, value)
-        }
-      },
-      default: 'attack'
-    }, {
-      width: 340
-    }).render(true);
+    huQuickRoll(this, { pool: value, kbItemId, kbSubIndex: element.dataset.subIndex ?? null, source: key, sourceType: element.dataset.source || '' });
+  }
+
+  /** Inline style the sheet window takes while printing. */
+  _printSheetCss() {
+    return 'position: static !important; width: 8in !important; max-width: 8in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: scale(0.95) !important; transform-origin: top center !important;';
   }
 
   /**
@@ -1791,13 +3371,15 @@ class HeroSheet extends HUActorSheet {
     // display type), unlike flex centering which depends on the parent. These
     // are inline styles because the handler applies inline cssText, which
     // overrides the @media print stylesheet rules.
-    sheet.style.cssText = 'position: static !important; width: 8in !important; max-width: 8in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: scale(0.95) !important; transform-origin: top center !important;';
+    sheet.style.cssText = this._printSheetCss();
     
-    // Print
+    // Print, with the window isolated from the rest of Foundry's page.
+    const undoIsolate = huPrintIsolate(windowApp || sheet);
     window.print();
     
     // Restore original styles after a brief delay
     setTimeout(() => {
+      undoIsolate();
       if (windowApp) windowApp.setAttribute('style', originalWindowStyle);
       if (windowContent) windowContent.setAttribute('style', originalContentStyle);
       sheet.setAttribute('style', originalSheetStyle);
@@ -1821,503 +3403,20 @@ class HeroSheet extends HUActorSheet {
     }
   }
 
-  async _onRollAttack(event, startingPool = null, kbItemId = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
-              <ul style="margin: 0; padding-left: 18px;">
-                <li>Critical Strike (reduce attack pool; if you hit, roll 2&times; sacrificed dice as bonus successes &mdash; these can trigger Knockback)</li>
-                <li>Full Attack (declare with your Dynamic Action; +1D attacks, &minus;1D defenses until the start of your next Panel)</li>
-                <li>Grappling (Basic: hold; each extra Success Level: 1 consequence)</li>
-                <li>Precision Strike (declare a Resistance; treat Success Level as one lower for consequences &mdash; Basic inflicts none, Ultimate four, beating the defense by 5+ five; all consequences hit that Resistance)</li>
-                <li>Tactical Strike (no consequences; Basic: &minus;1D until the end of the target's next Panel; each extra Success Level: &minus;2D once, or +1 Panel)</li>
-              </ul>
-              <details style="margin-top: 8px;">
-                <summary style="cursor: pointer; font-weight: bold;">Common Modifiers</summary>
-                <ul style="margin: 6px 0 0 0; padding-left: 18px;">
-                  <li>Move &amp; Attack: &minus;1D (voluntary movement only)</li>
-                  <li>Aim (spend the Page aiming, no move or action): +1D to next attack</li>
-                  <li>Prone target: +1D melee, &minus;1D ranged</li>
-                  <li>Surprise: +1D if unaware in combat; +2D if unaware and out of combat</li>
-                  <li>Concealment: &minus;1D partial, &minus;2D mostly</li>
-                  <li>Range: &minus;1D long, &minus;2D extreme</li>
-                </ul>
-              </details>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Attack Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            await this._executeAttackRoll(pool, modifier, double, kbItemId);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
+  async _onRollAttack(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'attack' });
   }
 
-  async _executeAttackRoll(pool, modifier, double, kbItemId = null) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-attack"><h3>Attack Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → <strong>${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</strong></p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}]</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    flavor += `<p><strong class="hu-callout">Attack Count: ${result}</strong></p>`;
-
-    // rollForMessage is whichever roll was actually kept (the better of a
-    // Double Roll, or the fractional die), so Knockback reads the dice the
-    // attack is resolved with.
-    const kbItem = kbItemId ? this.actor.items.get(kbItemId) : null;
-    flavor += huKnockbackBlock(kbItem, result, rollForMessage);
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
+  async _onRollAction(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'action' });
   }
 
-
-  async _onRollAction(event, startingPool = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>TN:</label>
-              <input type="number" name="tn" value="0" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <div class="form-group" style="display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin: 0 0 10px 0;">
-                <label style="white-space: nowrap;">Common Action:</label>
-                <select name="preset" data-actor-type="${this.actor.type}" style="width: 100%;">${huActionPresetOptions(this.actor.type)}</select>
-              </div>
-              <div class="hu-preset-hint">${huActionPresetHintList(this.actor.type)}</div>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Action Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const tn = parseInt(html.find('[name="tn"]').val());
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            const presetId = html.find('[name="preset"]').val();
-            await this._executeActionRoll(pool, tn, modifier, double, presetId);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="preset"]').on('change', function() {
-          const form = $(this).closest('form');
-          const preset = huActionPreset($(this).val());
-          if (preset) {
-            form.find('[name="pool"]').val(preset.pool);
-            form.find('[name="tn"]').val(preset.tn);
-            form.find('.hu-preset-hint').html(huActionPresetHintOne(preset));
-          } else {
-            form.find('.hu-preset-hint').html(huActionPresetHintList($(this).data('actor-type')));
-          }
-        });
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
+  async _onRollDefense(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'defense' });
   }
-
-  async _executeActionRoll(pool, tn, modifier, double, presetId = null) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-action"><h3>Action Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D vs TN ${tn}</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}] vs TN ${tn}</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    
-    let successLevel = '';
-    let successLevelNum = 0;
-    let success = true;
-
-    if (tn > 0) {
-      const margin = result - tn;
-      success = result >= tn;
-      
-      if (success) {
-        if (margin >= 4) { successLevel = 'Ultimate'; successLevelNum = 5; }
-        else if (margin >= 3) { successLevel = 'Legendary'; successLevelNum = 4; }
-        else if (margin >= 2) { successLevel = 'Superior'; successLevelNum = 3; }
-        else if (margin >= 1) { successLevel = 'Major'; successLevelNum = 2; }
-        else { successLevel = 'Basic'; successLevelNum = 1; }
-      }
-      
-      flavor += `<p>Count: <strong>${result}</strong> vs TN: <strong>${tn}</strong> (Margin: ${margin >= 0 ? '+' : ''}${margin})</p>`;
-      if (success) {
-        flavor += `<p><strong class="hu-success">✓ Success Level: ${successLevelNum} (${successLevel})</strong></p>`;
-      } else {
-        flavor += `<p><strong class="hu-failure">✗ FAILURE</strong></p>`;
-      }
-    } else {
-      flavor += `<p><strong class="hu-callout">Count: ${result}</strong></p>`;
-    }
-
-    // Action-specific read-back, supplied by the preset table
-    const huPreset = huActionPreset(presetId);
-    if (huPreset && typeof huPreset.summarize === 'function') {
-      const extra = huPreset.summarize({
-        total: result, tn, success,
-        levelNum: successLevelNum, level: successLevel,
-        margin: tn > 0 ? result - tn : 0
-      });
-      if (extra) {
-        flavor += `<hr style="margin: 6px 0;"><p style="margin: 0 0 4px 0;"><em>${huPreset.label}</em></p>` + extra;
-      }
-    }
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
-  }
-
-
-  async _onRollDefense(event, startingPool = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Attack Count:</label>
-              <input type="number" name="attackTotal" value="0" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
-              <ul style="margin: 0; padding-left: 18px;">
-                <li>Defend Other (delayed action; roll your defense for an ally)</li>
-                <li>Interpose (delayed action; must have movement left to reach them &mdash; deduct it; you become the target)</li>
-                <li>Full Defense (+1D to all defenses until the start of your next Panel; uses your Dynamic Action)</li>
-                <li>Cannot defend with the same Attribute twice in a Page</li>
-                <li>Physical/Mental Defense may repeat in a Page at a cumulative &minus;1D (resets next Page)</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Defense Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const attackCount = parseInt(html.find('[name="attackTotal"]').val());
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            await this._executeDefenseRoll(pool, attackCount, modifier, double);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
-  }
-
-  async _executeDefenseRoll(pool, attackCount, modifier, double) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-defense"><h3>Defense Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D vs Attack Count ${attackCount}</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}] vs Attack Count ${attackCount}</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    flavor += `<p>Defense Count: <strong>${result}</strong> vs Attack Count: <strong>${attackCount}</strong></p>`;
-
-    let consequences = 0;
-    if (result > attackCount) {
-      flavor += `<p><strong class="hu-success">✓ DEFENDED — No consequences</strong></p>`;
-    } else {
-      consequences = (attackCount - result) + 1;
-      if (consequences >= 6) {
-        // Beat the defense by 5 or more: knockout instead of consequences.
-        flavor += `<p><strong class="hu-failure">✗ BEAT THE DEFENSE BY 5+ — all Resistances reduced to 0D; target incapacitated</strong></p>`;
-      } else {
-        flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
-      }
-    }
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
-  }
-
 
   async _onItemCreate(event) {
     event.preventDefault();
@@ -2440,6 +3539,202 @@ class HeroSheet extends HUActorSheet {
     let n = m ? parseInt(m[1]) : 0;
     n = Math.max(0, n + dir);
     await this.actor.update({ [field]: `${n}D` });
+  }
+}
+
+/**
+ * Comic Page hero sheet (experimental). Same behaviour as HeroSheet — every
+ * control keeps its data-action hook, so all listeners are inherited — with
+ * the layout of the printed comic-page sheet. Registered alongside HeroSheet,
+ * not as the default: pick it per actor from the sheet configuration menu.
+ */
+/**
+ * Themes made for the Comic Page sheets, in the order the picker lists them.
+ * The first is the default: an actor with no comicTheme flag gets it. Ids are
+ * stored on actors, so existing ones keep their ids when renamed.
+ */
+const HCP_THEMES = {
+  default: 'Default',
+  golden: 'Golden Age (Pulp)',
+  'golden-war': 'Golden Age (War)',
+  silver: 'Silver Age (Standard)',
+  'silver-cosmic': 'Silver Age (Cosmic)',
+  bronze: 'Bronze Age (Street Level)',
+  'bronze-cosmic': 'Bronze Age (Cosmic)',
+  noir: 'Noir',
+  modern: 'Modern (Global Defenders)',
+  deco: 'Art Deco',
+  tropical: 'Tropical Modern',
+  gothic: 'Gothic',
+  atomic: 'Atomic Age',
+  saturday: 'Saturday Morning',
+  cyber: 'Cyberpunk / Near Future'
+};
+const HCP_DEFAULT_THEME = 'default';
+
+function hcpThemeOf(actor) {
+  const t = actor?.getFlag?.('heroes-unbound-d10', 'comicTheme');
+  return HCP_THEMES[t] ? t : HCP_DEFAULT_THEME;
+}
+
+async function hcpPromptTheme(actor) {
+  const current = hcpThemeOf(actor);
+  const options = Object.entries(HCP_THEMES).map(([id, label]) =>
+    `<option value="${id}"${id === current ? ' selected' : ''}>${label}</option>`).join('');
+  const picked = await HUDialog.prompt({
+    title: `Comic Page Theme \u2014 ${actor.name}`,
+    content: `<form><div class="form-group">
+        <label>Theme for this sheet</label>
+        <div class="form-fields"><select name="comicTheme">${options}</select></div>
+        <p class="notes">Stored on the actor. These themes are made for the Comic Page sheet; the classic sheet keeps its own.</p>
+      </div></form>`,
+    label: 'Apply',
+    callback: html => html.find('[name="comicTheme"]').val(),
+    rejectClose: false
+  });
+  if (!picked) return;
+  if (picked === HCP_DEFAULT_THEME) await actor.unsetFlag('heroes-unbound-d10', 'comicTheme');
+  else await actor.setFlag('heroes-unbound-d10', 'comicTheme', picked);
+}
+
+/** Swap the classic theme picker for the Comic Page one in a title bar. */
+function hcpThemeButtons(sheet, buttons) {
+  const theme = buttons.find(b => b.class === 'hu-sheet-theme');
+  if (theme) theme.onclick = () => hcpPromptTheme(sheet.actor);
+  return buttons;
+}
+
+/** Put the actor's Comic Page theme class on the sheet window. */
+function hcpApplyTheme(sheet) {
+  const el = sheet.element;
+  if (!el?.length) return;
+  Object.keys(HCP_THEMES).forEach(t => el.removeClass(`hcp-theme-${t}`));
+  el.addClass(`hcp-theme-${hcpThemeOf(sheet.actor)}`);
+}
+
+/**
+ * Export to PDF for the Comic Page Base and Vehicle sheets: 7.5in, unscaled,
+ * so the browser can centre it on a Letter page (see HeroComicSheet).
+ */
+/**
+ * Isolate one sheet window for printing. Foundry's page around the window
+ * (its body layout and the other things on it) can push a centred sheet off
+ * to one side on paper, so while printing everything outside the window's own
+ * chain of parents is hidden and that chain is made plain blocks. Returns the
+ * function that undoes it.
+ */
+function huPrintIsolate(win) {
+  if (!win) return () => {};
+  const path = [];
+  for (let el = win; el && el !== document.body && el !== document.documentElement; el = el.parentElement) path.push(el);
+  path.forEach(el => el.classList.add('hu-print-path'));
+  win.classList.add('hu-print-target');
+  document.documentElement.classList.add('hu-printing');
+  return () => {
+    path.forEach(el => el.classList.remove('hu-print-path'));
+    win.classList.remove('hu-print-target');
+    document.documentElement.classList.remove('hu-printing');
+  };
+}
+
+function hcpPrintSheet(sheet, event) {
+  event?.preventDefault?.();
+  const win = sheet.element[0];
+  const content = win?.querySelector('.window-content');
+  const winStyle = win?.getAttribute('style') || '';
+  const contentStyle = content?.getAttribute('style') || '';
+  if (content) content.style.cssText = 'position: static !important; width: 100% !important; max-width: none !important; left: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; height: auto !important; max-height: none !important; overflow: visible !important;';
+  if (win) win.style.cssText = 'position: static !important; width: 7.5in !important; max-width: 7.5in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: none !important;';
+  const undoIsolate = huPrintIsolate(win);
+  window.print();
+  setTimeout(() => {
+    undoIsolate();
+    if (win) win.setAttribute('style', winStyle);
+    if (content) content.setAttribute('style', contentStyle);
+  }, 100);
+}
+
+/**
+ * Comic Page text boxes that size themselves to their text: Anchoring
+ * Statements, the name fields (Real Name, Team Name, Owner...), Connected To
+ * and Areas & Spread. They re-fit when typed in, when the window's width
+ * changes, and once web fonts have loaded: a box measured with a fallback
+ * font before the theme's font arrives can come out a line short.
+ * Name fields stay one logical line: Enter finishes editing instead of
+ * adding a line break.
+ */
+function hcpFitTextareas(sheet, html) {
+  const areas = html.find('textarea.hcp-fit, textarea.hu-autogrow').toArray();
+  if (!areas.length) return;
+  const fit = el => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; };
+  const fitAll = () => areas.forEach(fit);
+  areas.forEach(el => {
+    fit(el);
+    el.addEventListener('input', () => fit(el));
+  });
+  html.find('textarea.hcp-oneline').on('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); ev.currentTarget.blur(); }
+  });
+  document.fonts?.ready?.then(fitAll);
+  sheet._hcpResize?.disconnect();
+  const form = html.closest('form.hcp')[0] || html.find('form.hcp')[0] || html[0];
+  if (form && typeof ResizeObserver !== 'undefined') {
+    let lastWidth = form.clientWidth;
+    sheet._hcpResize = new ResizeObserver(() => {
+      if (form.clientWidth === lastWidth) return;
+      lastWidth = form.clientWidth;
+      fitAll();
+    });
+    sheet._hcpResize.observe(form);
+  }
+}
+
+/** Resistance rows for the Comic Page Base/Vehicle templates. */
+function hcpResistanceRows(system, keys) {
+  return keys.map(key => {
+    const r = system?.resistances?.[key] || {};
+    return { key, label: key.toUpperCase(), title: key.charAt(0).toUpperCase() + key.slice(1), max: r.max ?? '', current: r.current ?? '' };
+  });
+}
+
+class HeroComicSheet extends HeroSheet {
+  static get defaultOptions() {
+    return foundry.utils.mergeObject(super.defaultOptions, {
+      classes: ['heroes-unbound-d10', 'sheet', 'actor', 'hero', 'hcp-sheet'],
+      template: 'systems/heroes-unbound-d10/templates/sheets/actor/hero-comic-sheet.hbs',
+      width: 820,
+      height: 900
+    });
+  }
+
+  /**
+   * Print at 7.5in, unscaled: narrower than Letter's printable width, so the
+   * browser can centre it (the classic 8in sheet overflows the printable
+   * area and is pinned to the left margin).
+   */
+  _printSheetCss() {
+    return 'position: static !important; width: 7.5in !important; max-width: 7.5in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: none !important;';
+  }
+
+  /** The Theme button opens the Comic Page themes instead of the classic list. */
+  _getHeaderButtons() {
+    return hcpThemeButtons(this, super._getHeaderButtons());
+  }
+
+  async _render(force, options) {
+    await super._render(force, options);
+    hcpApplyTheme(this);
+  }
+
+  activateListeners(html) {
+    super.activateListeners(html);
+    hcpFitTextareas(this, html);
+  }
+
+  async close(options) {
+    this._hcpResize?.disconnect();
+    this._hcpResize = null;
+    return super.close(options);
   }
 }
 
@@ -2587,49 +3882,12 @@ class CrowdSheet extends HUActorSheet {
   async _onQuickRoll(event) {
     event.preventDefault();
     const element = event.currentTarget;
-    const source = element.dataset.source;
-    const key = element.dataset.key;
+    const key = element.dataset.key || '';
     const value = element.dataset.value || '0D';
     // The row this icon sits in carries the item id, so a Power's quick
     // roll can hand its Knockback setting to the attack card.
     const kbItemId = element.closest('[data-item-id]')?.dataset.itemId || null;
-    
-    // Format the source name for display
-    const sourceName = key;
-    const sourceType = source.charAt(0).toUpperCase() + source.slice(1);
-    
-    const content = `
-      <div style="text-align: center; margin-bottom: 15px;">
-        <div style="font-size: 14px; font-weight: 600; margin-bottom: 5px;">${sourceType}: ${sourceName}</div>
-        <div style="font-size: 24px; font-weight: bold; color: var(--color-blue);">${value}</div>
-      </div>
-      <div style="font-size: 12px; color: #666; text-align: center;">Select a roll type:</div>
-    `;
-    
-    new HUDialog({
-      title: `Quick Roll — ${sourceName}`,
-      content: content,
-      buttons: {
-        attack: {
-          icon: '<i class="fas fa-fist-raised"></i>',
-          label: 'Attack',
-          callback: () => this._onRollAttack(null, value, kbItemId)
-        },
-        defense: {
-          icon: '<i class="fas fa-shield-alt"></i>',
-          label: 'Defense',
-          callback: () => this._onRollDefense(null, value)
-        },
-        action: {
-          icon: '<i class="fas fa-running"></i>',
-          label: 'Action',
-          callback: () => this._onRollAction(null, value)
-        }
-      },
-      default: 'attack'
-    }, {
-      width: 340
-    }).render(true);
+    huQuickRoll(this, { pool: value, kbItemId, kbSubIndex: element.dataset.subIndex ?? null, source: key, sourceType: element.dataset.source || '' });
   }
 
   /**
@@ -2662,11 +3920,13 @@ class CrowdSheet extends HUActorSheet {
     // overrides the @media print stylesheet rules.
     sheet.style.cssText = 'position: static !important; width: 8in !important; max-width: 8in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: scale(0.95) !important; transform-origin: top center !important;';
     
-    // Print
+    // Print, with the window isolated from the rest of Foundry's page.
+    const undoIsolate = huPrintIsolate(windowApp || sheet);
     window.print();
     
     // Restore original styles after a brief delay
     setTimeout(() => {
+      undoIsolate();
       if (windowApp) windowApp.setAttribute('style', originalWindowStyle);
       if (windowContent) windowContent.setAttribute('style', originalContentStyle);
       sheet.setAttribute('style', originalSheetStyle);
@@ -2690,509 +3950,20 @@ class CrowdSheet extends HUActorSheet {
     }
   }
 
-  async _onRollAttack(event, startingPool = null, kbItemId = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
-              <ul style="margin: 0; padding-left: 18px;">
-                <li>Group attacking several targets (up to its members still in the fight): declare the targets first; &minus;1D to every attack for each target beyond the first. Its defense is unaffected.</li>
-                <li>Critical Strike (reduce attack pool; if you hit, roll 2&times; sacrificed dice as bonus successes &mdash; these can trigger Knockback)</li>
-                <li>Full Attack (declare with your Dynamic Action; +1D attacks, &minus;1D defenses until the start of your next Panel)</li>
-                <li>Grappling (Basic: hold; each extra Success Level: 1 consequence)</li>
-                <li>Precision Strike (declare a Resistance; treat Success Level as one lower for consequences &mdash; Basic inflicts none, Ultimate four, beating the defense by 5+ five; all consequences hit that Resistance)</li>
-                <li>Tactical Strike (no consequences; Basic: &minus;1D until the end of the target's next Panel; each extra Success Level: &minus;2D once, or +1 Panel)</li>
-              </ul>
-              <details style="margin-top: 8px;">
-                <summary style="cursor: pointer; font-weight: bold;">Common Modifiers</summary>
-                <ul style="margin: 6px 0 0 0; padding-left: 18px;">
-                  <li>Move &amp; Attack: &minus;1D (voluntary movement only)</li>
-                  <li>Aim (spend the Page aiming, no move or action): +1D to next attack</li>
-                  <li>Prone target: +1D melee, &minus;1D ranged</li>
-                  <li>Surprise: +1D if unaware in combat; +2D if unaware and out of combat</li>
-                  <li>Concealment: &minus;1D partial, &minus;2D mostly</li>
-                  <li>Range: &minus;1D long, &minus;2D extreme</li>
-                </ul>
-              </details>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Attack Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            await this._executeAttackRoll(pool, modifier, double, kbItemId);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
+  async _onRollAttack(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'attack' });
   }
 
-  async _executeAttackRoll(pool, modifier, double, kbItemId = null) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-attack"><h3>Attack Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → <strong>${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</strong></p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}]</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    flavor += `<p><strong class="hu-callout">Attack Count: ${result}</strong></p>`;
-
-    // rollForMessage is whichever roll was actually kept (the better of a
-    // Double Roll, or the fractional die), so Knockback reads the dice the
-    // attack is resolved with.
-    const kbItem = kbItemId ? this.actor.items.get(kbItemId) : null;
-    flavor += huKnockbackBlock(kbItem, result, rollForMessage);
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
+  async _onRollAction(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'action' });
   }
 
-
-  async _onRollAction(event, startingPool = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>TN:</label>
-              <input type="number" name="tn" value="0" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <div class="form-group" style="display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin: 0 0 10px 0;">
-                <label style="white-space: nowrap;">Common Action:</label>
-                <select name="preset" data-actor-type="${this.actor.type}" style="width: 100%;">${huActionPresetOptions(this.actor.type)}</select>
-              </div>
-              <div class="hu-preset-hint">${huActionPresetHintList(this.actor.type)}</div>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Action Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const tn = parseInt(html.find('[name="tn"]').val());
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            const presetId = html.find('[name="preset"]').val();
-            await this._executeActionRoll(pool, tn, modifier, double, presetId);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="preset"]').on('change', function() {
-          const form = $(this).closest('form');
-          const preset = huActionPreset($(this).val());
-          if (preset) {
-            form.find('[name="pool"]').val(preset.pool);
-            form.find('[name="tn"]').val(preset.tn);
-            form.find('.hu-preset-hint').html(huActionPresetHintOne(preset));
-          } else {
-            form.find('.hu-preset-hint').html(huActionPresetHintList($(this).data('actor-type')));
-          }
-        });
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
+  async _onRollDefense(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'defense' });
   }
-
-  async _executeActionRoll(pool, tn, modifier, double, presetId = null) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-action"><h3>Action Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D vs TN ${tn}</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}] vs TN ${tn}</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    
-    let successLevel = '';
-    let successLevelNum = 0;
-    let success = true;
-
-    if (tn > 0) {
-      const margin = result - tn;
-      success = result >= tn;
-      
-      if (success) {
-        if (margin >= 4) { successLevel = 'Ultimate'; successLevelNum = 5; }
-        else if (margin >= 3) { successLevel = 'Legendary'; successLevelNum = 4; }
-        else if (margin >= 2) { successLevel = 'Superior'; successLevelNum = 3; }
-        else if (margin >= 1) { successLevel = 'Major'; successLevelNum = 2; }
-        else { successLevel = 'Basic'; successLevelNum = 1; }
-      }
-      
-      flavor += `<p>Count: <strong>${result}</strong> vs TN: <strong>${tn}</strong> (Margin: ${margin >= 0 ? '+' : ''}${margin})</p>`;
-      if (success) {
-        flavor += `<p><strong class="hu-success">✓ Success Level: ${successLevelNum} (${successLevel})</strong></p>`;
-      } else {
-        flavor += `<p><strong class="hu-failure">✗ FAILURE</strong></p>`;
-      }
-    } else {
-      flavor += `<p><strong class="hu-callout">Count: ${result}</strong></p>`;
-    }
-
-    // Action-specific read-back, supplied by the preset table
-    const huPreset = huActionPreset(presetId);
-    if (huPreset && typeof huPreset.summarize === 'function') {
-      const extra = huPreset.summarize({
-        total: result, tn, success,
-        levelNum: successLevelNum, level: successLevel,
-        margin: tn > 0 ? result - tn : 0
-      });
-      if (extra) {
-        flavor += `<hr style="margin: 6px 0;"><p style="margin: 0 0 4px 0;"><em>${huPreset.label}</em></p>` + extra;
-      }
-    }
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
-  }
-
-
-  async _onRollDefense(event, startingPool = null) {
-    if (event) event.preventDefault();
-    
-    const r = this.actor.system.rating || {};
-    const m = (r.max ?? '0D').toString().match(/(\d+)/);
-    const maxDice = m ? parseInt(m[1]) : 0;
-    const dmg = Number(r.damage) || 0;
-    const derivedCurrent = `${Math.max(0, maxDice - dmg)}D`;
-    const defaultPool = startingPool || derivedCurrent;
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Attack Count:</label>
-              <input type="number" name="attackTotal" value="0" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
-              <ul style="margin: 0; padding-left: 18px;">
-                <li>Defend Other (delayed action; roll your defense for an ally)</li>
-                <li>Interpose (delayed action; must have movement left to reach them &mdash; deduct it; you become the target)</li>
-                <li>Full Defense (+1D to all defenses until the start of your next Panel; uses your Dynamic Action)</li>
-                <li>Cannot defend with the same Attribute twice in a Page</li>
-                <li>Physical/Mental Defense may repeat in a Page at a cumulative &minus;1D (resets next Page)</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Defense Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const attackCount = parseInt(html.find('[name="attackTotal"]').val());
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            await this._executeDefenseRoll(pool, attackCount, modifier, double);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
-  }
-
-  async _executeDefenseRoll(pool, attackCount, modifier, double) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-defense"><h3>Defense Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D vs Attack Count ${attackCount}</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}] vs Attack Count ${attackCount}</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    flavor += `<p>Defense Count: <strong>${result}</strong> vs Attack Count: <strong>${attackCount}</strong></p>`;
-
-    let consequences = 0;
-    if (result > attackCount) {
-      flavor += `<p><strong class="hu-success">✓ DEFENDED — No consequences</strong></p>`;
-    } else {
-      consequences = (attackCount - result) + 1;
-      if (consequences >= 6) {
-        // Beat the defense by 5 or more: knockout instead of consequences.
-        flavor += `<p><strong class="hu-failure">✗ BEAT THE DEFENSE BY 5+ — rating reduced to 0D; out of the fight</strong></p>`;
-      } else {
-        flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
-      }
-    }
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
-  }
-
 
   async _onDiceStep(event) {
     event.preventDefault();
@@ -3227,13 +3998,6 @@ class CrowdSheet extends HUActorSheet {
     return `${num}D`;
   }
 
-  async _rollFractionalDie() {
-    // Fractional: 1=0, anything else=1 (max face capped at 1)
-    const roll = await new Roll(`1d${huDieSize()}`).evaluate();
-    const die = roll.total;
-    const successes = die === 1 ? 0 : 1;
-    return { roll, raw: die, result: successes };
-  }
 
   _countSuccesses(roll) {
     return roll.terms[0].results.reduce((total, r) => {
@@ -3453,7 +4217,120 @@ class CrowdSheet extends HUActorSheet {
 
 
 /* ------------------------------------ */
-/* Base Sheet                            */
+/* Hazard Sheet                         */
+/* ------------------------------------ */
+
+/**
+ * Hazards (pp.92–94) reuse the Solo/Group sheet's machinery — one rating with
+ * Max and Current, Qualities, dice steppers — plus Knockback settings for
+ * kinetic Hazards and an Areas & Spread box.
+ */
+class HazardSheet extends CrowdSheet {
+  static get defaultOptions() {
+    return foundry.utils.mergeObject(super.defaultOptions, {
+      classes: ['heroes-unbound-d10', 'sheet', 'actor', 'crowd', 'hazard'],
+      template: 'systems/heroes-unbound-d10/templates/sheets/actor/hazard-sheet.hbs',
+      width: 700,
+      height: 640
+    });
+  }
+
+  getData() {
+    const context = super.getData();
+    const sys = context.system;
+    sys.kbMultiplier = parseInt(sys.kbMultiplier, 10) || 1;
+    context.kbMultipliers = [1, 2, 4, 8];
+    context.dissipated = this._parseDiceString(sys.rating?.current || '0D') <= 0 && this._parseDiceString(sys.rating?.max || '0D') > 0;
+    return context;
+  }
+
+  activateListeners(html) {
+    super.activateListeners(html);
+    huItemSheetExtras(html);
+  }
+}
+
+/* ------------------------------------ */
+/* Comic Page Solo/Group and Hazard     */
+/* ------------------------------------ */
+
+/**
+ * Comic Page layouts for Solos/Groups and Hazards (experimental). Same
+ * behaviour as CrowdSheet / HazardSheet, with the Comic Page look, themes and
+ * centred print. Registered alongside the classic sheets, not as the default.
+ */
+class CrowdComicSheet extends CrowdSheet {
+  static get defaultOptions() {
+    return foundry.utils.mergeObject(super.defaultOptions, {
+      classes: ['heroes-unbound-d10', 'sheet', 'actor', 'crowd', 'hcp-sheet'],
+      template: 'systems/heroes-unbound-d10/templates/sheets/actor/crowd-comic-sheet.hbs',
+      width: 760,
+      height: 720
+    });
+  }
+
+  activateListeners(html) {
+    super.activateListeners(html);
+    hcpFitTextareas(this, html);
+  }
+
+  async close(options) {
+    this._hcpResize?.disconnect();
+    this._hcpResize = null;
+    return super.close(options);
+  }
+
+  _getHeaderButtons() {
+    return hcpThemeButtons(this, super._getHeaderButtons());
+  }
+
+  async _render(force, options) {
+    await super._render(force, options);
+    hcpApplyTheme(this);
+  }
+
+  _onPrintSheet(event) {
+    hcpPrintSheet(this, event);
+  }
+}
+
+class HazardComicSheet extends HazardSheet {
+  static get defaultOptions() {
+    return foundry.utils.mergeObject(super.defaultOptions, {
+      classes: ['heroes-unbound-d10', 'sheet', 'actor', 'crowd', 'hazard', 'hcp-sheet'],
+      template: 'systems/heroes-unbound-d10/templates/sheets/actor/hazard-comic-sheet.hbs',
+      width: 760,
+      height: 720
+    });
+  }
+
+  activateListeners(html) {
+    super.activateListeners(html);
+    hcpFitTextareas(this, html);
+  }
+
+  async close(options) {
+    this._hcpResize?.disconnect();
+    this._hcpResize = null;
+    return super.close(options);
+  }
+
+  _getHeaderButtons() {
+    return hcpThemeButtons(this, super._getHeaderButtons());
+  }
+
+  async _render(force, options) {
+    await super._render(force, options);
+    hcpApplyTheme(this);
+  }
+
+  _onPrintSheet(event) {
+    hcpPrintSheet(this, event);
+  }
+}
+
+/* ------------------------------------ */
+/* Base of Operations Sheet             */
 /* ------------------------------------ */
 
 class BaseSheet extends HUActorSheet {
@@ -3499,7 +4376,9 @@ class BaseSheet extends HUActorSheet {
       const itemData = item.toObject(false);
       
       // Parse description markdown for powers and specializations
-      if (itemData.type === 'power' || itemData.type === 'specialization') {
+      if (itemData.type === 'power') {
+        itemData.system.parsedDescription = huPowerDescriptionHtml(itemData.system, itemData._id, 'power', { name: itemData.name, activeForm: itemData.flags?.['heroes-unbound-d10']?.activeForm, omniActive: itemData.flags?.['heroes-unbound-d10']?.omniActive });
+      } else if (itemData.type === 'specialization') {
         itemData.system.parsedDescription = this._parseMarkdown(itemData.system.description);
       }
       
@@ -3689,13 +4568,6 @@ class BaseSheet extends HUActorSheet {
     return `${num}D`;
   }
 
-  async _rollFractionalDie() {
-    // Fractional: 1=0, anything else=1 (max face capped at 1)
-    const roll = await new Roll(`1d${huDieSize()}`).evaluate();
-    const die = roll.total;
-    const successes = die === 1 ? 0 : 1;
-    return { roll, raw: die, result: successes };
-  }
 
   _countSuccesses(roll) {
     return roll.terms[0].results.reduce((total, r) => {
@@ -3881,49 +4753,12 @@ class BaseSheet extends HUActorSheet {
   async _onQuickRoll(event) {
     event.preventDefault();
     const element = event.currentTarget;
-    const source = element.dataset.source;
-    const key = element.dataset.key;
+    const key = element.dataset.key || '';
     const value = element.dataset.value || '0D';
     // The row this icon sits in carries the item id, so a Power's quick
     // roll can hand its Knockback setting to the attack card.
     const kbItemId = element.closest('[data-item-id]')?.dataset.itemId || null;
-    
-    // Format the source name for display
-    const sourceName = key;
-    const sourceType = source.charAt(0).toUpperCase() + source.slice(1);
-    
-    const content = `
-      <div style="text-align: center; margin-bottom: 15px;">
-        <div style="font-size: 14px; font-weight: 600; margin-bottom: 5px;">${sourceType}: ${sourceName}</div>
-        <div style="font-size: 24px; font-weight: bold; color: var(--color-blue);">${value}</div>
-      </div>
-      <div style="font-size: 12px; color: #666; text-align: center;">Select a roll type:</div>
-    `;
-    
-    new HUDialog({
-      title: `Quick Roll — ${sourceName}`,
-      content: content,
-      buttons: {
-        attack: {
-          icon: '<i class="fas fa-fist-raised"></i>',
-          label: 'Attack',
-          callback: () => this._onRollAttack(null, value, kbItemId)
-        },
-        defense: {
-          icon: '<i class="fas fa-shield-alt"></i>',
-          label: 'Defense',
-          callback: () => this._onRollDefense(null, value)
-        },
-        action: {
-          icon: '<i class="fas fa-running"></i>',
-          label: 'Action',
-          callback: () => this._onRollAction(null, value)
-        }
-      },
-      default: 'attack'
-    }, {
-      width: 340
-    }).render(true);
+    huQuickRoll(this, { pool: value, kbItemId, kbSubIndex: element.dataset.subIndex ?? null, source: key, sourceType: element.dataset.source || '' });
   }
 
   /**
@@ -3956,11 +4791,13 @@ class BaseSheet extends HUActorSheet {
     // overrides the @media print stylesheet rules.
     sheet.style.cssText = 'position: static !important; width: 8in !important; max-width: 8in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: scale(0.95) !important; transform-origin: top center !important;';
     
-    // Print
+    // Print, with the window isolated from the rest of Foundry's page.
+    const undoIsolate = huPrintIsolate(windowApp || sheet);
     window.print();
     
     // Restore original styles after a brief delay
     setTimeout(() => {
+      undoIsolate();
       if (windowApp) windowApp.setAttribute('style', originalWindowStyle);
       if (windowContent) windowContent.setAttribute('style', originalContentStyle);
       sheet.setAttribute('style', originalSheetStyle);
@@ -3984,502 +4821,20 @@ class BaseSheet extends HUActorSheet {
     }
   }
 
-  async _onRollAttack(event, startingPool = null, kbItemId = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
-              <ul style="margin: 0; padding-left: 18px;">
-                <li>Critical Strike (reduce attack pool; if you hit, roll 2&times; sacrificed dice as bonus successes &mdash; these can trigger Knockback)</li>
-                <li>Full Attack (declare with your Dynamic Action; +1D attacks, &minus;1D defenses until the start of your next Panel)</li>
-                <li>Grappling (Basic: hold; each extra Success Level: 1 consequence)</li>
-                <li>Precision Strike (declare a Resistance; treat Success Level as one lower for consequences &mdash; Basic inflicts none, Ultimate four, beating the defense by 5+ five; all consequences hit that Resistance)</li>
-                <li>Tactical Strike (no consequences; Basic: &minus;1D until the end of the target's next Panel; each extra Success Level: &minus;2D once, or +1 Panel)</li>
-              </ul>
-              <details style="margin-top: 8px;">
-                <summary style="cursor: pointer; font-weight: bold;">Common Modifiers</summary>
-                <ul style="margin: 6px 0 0 0; padding-left: 18px;">
-                  <li>Move &amp; Attack: &minus;1D (voluntary movement only)</li>
-                  <li>Aim (spend the Page aiming, no move or action): +1D to next attack</li>
-                  <li>Prone target: +1D melee, &minus;1D ranged</li>
-                  <li>Surprise: +1D if unaware in combat; +2D if unaware and out of combat</li>
-                  <li>Concealment: &minus;1D partial, &minus;2D mostly</li>
-                  <li>Range: &minus;1D long, &minus;2D extreme</li>
-                </ul>
-              </details>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Attack Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            await this._executeAttackRoll(pool, modifier, double, kbItemId);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
+  async _onRollAttack(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'attack' });
   }
 
-  async _executeAttackRoll(pool, modifier, double, kbItemId = null) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-attack"><h3>Attack Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → <strong>${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</strong></p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}]</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    flavor += `<p><strong class="hu-callout">Attack Count: ${result}</strong></p>`;
-
-    // rollForMessage is whichever roll was actually kept (the better of a
-    // Double Roll, or the fractional die), so Knockback reads the dice the
-    // attack is resolved with.
-    const kbItem = kbItemId ? this.actor.items.get(kbItemId) : null;
-    flavor += huKnockbackBlock(kbItem, result, rollForMessage);
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
+  async _onRollAction(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'action' });
   }
 
-  async _onRollAction(event, startingPool = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>TN:</label>
-              <input type="number" name="tn" value="0" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <div class="form-group" style="display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin: 0 0 10px 0;">
-                <label style="white-space: nowrap;">Common Action:</label>
-                <select name="preset" data-actor-type="${this.actor.type}" style="width: 100%;">${huActionPresetOptions(this.actor.type)}</select>
-              </div>
-              <div class="hu-preset-hint">${huActionPresetHintList(this.actor.type)}</div>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Action Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const tn = parseInt(html.find('[name="tn"]').val()) || 0;
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            const presetId = html.find('[name="preset"]').val();
-            await this._executeActionRoll(pool, tn, modifier, double, presetId);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="preset"]').on('change', function() {
-          const form = $(this).closest('form');
-          const preset = huActionPreset($(this).val());
-          if (preset) {
-            form.find('[name="pool"]').val(preset.pool);
-            form.find('[name="tn"]').val(preset.tn);
-            form.find('.hu-preset-hint').html(huActionPresetHintOne(preset));
-          } else {
-            form.find('.hu-preset-hint').html(huActionPresetHintList($(this).data('actor-type')));
-          }
-        });
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
+  async _onRollDefense(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'defense' });
   }
-
-  async _executeActionRoll(pool, tn, modifier, double, presetId = null) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-action"><h3>Action Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D vs TN ${tn}</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}] vs TN ${tn}</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    
-    let successLevel = '';
-    let successLevelNum = 0;
-    let success = true;
-
-    if (tn > 0) {
-      const margin = result - tn;
-      success = result >= tn;
-      
-      if (success) {
-        if (margin >= 4) { successLevel = 'Ultimate'; successLevelNum = 5; }
-        else if (margin >= 3) { successLevel = 'Legendary'; successLevelNum = 4; }
-        else if (margin >= 2) { successLevel = 'Superior'; successLevelNum = 3; }
-        else if (margin >= 1) { successLevel = 'Major'; successLevelNum = 2; }
-        else { successLevel = 'Basic'; successLevelNum = 1; }
-      }
-      
-      flavor += `<p>Count: <strong>${result}</strong> vs TN: <strong>${tn}</strong> (Margin: ${margin >= 0 ? '+' : ''}${margin})</p>`;
-      if (success) {
-        flavor += `<p><strong class="hu-success">✓ Success Level: ${successLevelNum} (${successLevel})</strong></p>`;
-      } else {
-        flavor += `<p><strong class="hu-failure">✗ FAILURE</strong></p>`;
-      }
-    } else {
-      flavor += `<p><strong class="hu-callout">Count: ${result}</strong></p>`;
-    }
-
-    // Action-specific read-back, supplied by the preset table
-    const huPreset = huActionPreset(presetId);
-    if (huPreset && typeof huPreset.summarize === 'function') {
-      const extra = huPreset.summarize({
-        total: result, tn, success,
-        levelNum: successLevelNum, level: successLevel,
-        margin: tn > 0 ? result - tn : 0
-      });
-      if (extra) {
-        flavor += `<hr style="margin: 6px 0;"><p style="margin: 0 0 4px 0;"><em>${huPreset.label}</em></p>` + extra;
-      }
-    }
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
-  }
-
-
-  async _onRollDefense(event, startingPool = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Attack Count:</label>
-              <input type="number" name="attack" value="0" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
-              <ul style="margin: 0; padding-left: 18px;">
-                <li>Defend Other (delayed action; roll your defense for an ally)</li>
-                <li>Interpose (delayed action; must have movement left to reach them &mdash; deduct it; you become the target)</li>
-                <li>Full Defense (+1D to all defenses until the start of your next Panel; uses your Dynamic Action)</li>
-                <li>Cannot defend with the same Attribute twice in a Page</li>
-                <li>Physical/Mental Defense may repeat in a Page at a cumulative &minus;1D (resets next Page)</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Defense Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const attackCount = parseInt(html.find('[name="attack"]').val()) || 0;
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            await this._executeDefenseRoll(pool, attackCount, modifier, double);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
-  }
-
-  async _executeDefenseRoll(pool, attackCount, modifier, double) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-defense"><h3>Defense Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D vs Attack Count ${attackCount}</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}] vs Attack Count ${attackCount}</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    flavor += `<p>Defense Count: <strong>${result}</strong> vs Attack Count: <strong>${attackCount}</strong></p>`;
-
-    let consequences = 0;
-    if (result > attackCount) {
-      flavor += `<p><strong class="hu-success">✓ DEFENDED — No consequences</strong></p>`;
-    } else {
-      consequences = (attackCount - result) + 1;
-      if (consequences >= 6) {
-        // Beat the defense by 5 or more: knockout instead of consequences.
-        flavor += `<p><strong class="hu-failure">✗ BEAT THE DEFENSE BY 5+ — all Resistances reduced to 0D; target incapacitated</strong></p>`;
-      } else {
-        flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
-      }
-    }
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
-  }
-
 
   _onEditImage(event) {
     const fp = new (huFilePicker())({
@@ -4701,8 +5056,10 @@ class VehicleSheet extends HUActorSheet {
     for (let item of this.actor.items) {
       const itemData = item.toObject(false);
       
-      // Parse markdown in descriptions
-      if (itemData.system.description) {
+      // Parse markdown in descriptions; Powers include their Sub-Powers table
+      if (itemData.type === 'power') {
+        itemData.system.parsedDescription = huPowerDescriptionHtml(itemData.system, itemData._id, 'power', { name: itemData.name, activeForm: itemData.flags?.['heroes-unbound-d10']?.activeForm, omniActive: itemData.flags?.['heroes-unbound-d10']?.omniActive });
+      } else if (itemData.system.description) {
         itemData.system.parsedDescription = this._parseMarkdown(itemData.system.description);
       }
       
@@ -4867,13 +5224,6 @@ class VehicleSheet extends HUActorSheet {
     return `${num}D`;
   }
 
-  async _rollFractionalDie() {
-    // Fractional: 1=0, anything else=1 (max face capped at 1)
-    const roll = await new Roll(`1d${huDieSize()}`).evaluate();
-    const die = roll.total;
-    const successes = die === 1 ? 0 : 1;
-    return { roll, raw: die, result: successes };
-  }
 
   _countSuccesses(roll) {
     return roll.terms[0].results.reduce((total, r) => {
@@ -5060,49 +5410,12 @@ class VehicleSheet extends HUActorSheet {
   async _onQuickRoll(event) {
     event.preventDefault();
     const element = event.currentTarget;
-    const source = element.dataset.source;
-    const key = element.dataset.key;
+    const key = element.dataset.key || '';
     const value = element.dataset.value || '0D';
     // The row this icon sits in carries the item id, so a Power's quick
     // roll can hand its Knockback setting to the attack card.
     const kbItemId = element.closest('[data-item-id]')?.dataset.itemId || null;
-    
-    // Format the source name for display
-    const sourceName = key;
-    const sourceType = source.charAt(0).toUpperCase() + source.slice(1);
-    
-    const content = `
-      <div style="text-align: center; margin-bottom: 15px;">
-        <div style="font-size: 14px; font-weight: 600; margin-bottom: 5px;">${sourceType}: ${sourceName}</div>
-        <div style="font-size: 24px; font-weight: bold; color: var(--color-blue);">${value}</div>
-      </div>
-      <div style="font-size: 12px; color: #666; text-align: center;">Select a roll type:</div>
-    `;
-    
-    new HUDialog({
-      title: `Quick Roll — ${sourceName}`,
-      content: content,
-      buttons: {
-        attack: {
-          icon: '<i class="fas fa-fist-raised"></i>',
-          label: 'Attack',
-          callback: () => this._onRollAttack(null, value, kbItemId)
-        },
-        defense: {
-          icon: '<i class="fas fa-shield-alt"></i>',
-          label: 'Defense',
-          callback: () => this._onRollDefense(null, value)
-        },
-        action: {
-          icon: '<i class="fas fa-running"></i>',
-          label: 'Action',
-          callback: () => this._onRollAction(null, value)
-        }
-      },
-      default: 'attack'
-    }, {
-      width: 340
-    }).render(true);
+    huQuickRoll(this, { pool: value, kbItemId, kbSubIndex: element.dataset.subIndex ?? null, source: key, sourceType: element.dataset.source || '' });
   }
 
   /**
@@ -5135,11 +5448,13 @@ class VehicleSheet extends HUActorSheet {
     // overrides the @media print stylesheet rules.
     sheet.style.cssText = 'position: static !important; width: 8in !important; max-width: 8in !important; height: auto !important; max-height: none !important; overflow: visible !important; margin-left: auto !important; margin-right: auto !important; float: none !important; left: auto !important; right: auto !important; transform: scale(0.95) !important; transform-origin: top center !important;';
     
-    // Print
+    // Print, with the window isolated from the rest of Foundry's page.
+    const undoIsolate = huPrintIsolate(windowApp || sheet);
     window.print();
     
     // Restore original styles after a brief delay
     setTimeout(() => {
+      undoIsolate();
       if (windowApp) windowApp.setAttribute('style', originalWindowStyle);
       if (windowContent) windowContent.setAttribute('style', originalContentStyle);
       sheet.setAttribute('style', originalSheetStyle);
@@ -5163,502 +5478,20 @@ class VehicleSheet extends HUActorSheet {
     }
   }
 
-  async _onRollAttack(event, startingPool = null, kbItemId = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
-              <ul style="margin: 0; padding-left: 18px;">
-                <li>Critical Strike (reduce attack pool; if you hit, roll 2&times; sacrificed dice as bonus successes &mdash; these can trigger Knockback)</li>
-                <li>Full Attack (declare with your Dynamic Action; +1D attacks, &minus;1D defenses until the start of your next Panel)</li>
-                <li>Grappling (Basic: hold; each extra Success Level: 1 consequence)</li>
-                <li>Precision Strike (declare a Resistance; treat Success Level as one lower for consequences &mdash; Basic inflicts none, Ultimate four, beating the defense by 5+ five; all consequences hit that Resistance)</li>
-                <li>Tactical Strike (no consequences; Basic: &minus;1D until the end of the target's next Panel; each extra Success Level: &minus;2D once, or +1 Panel)</li>
-              </ul>
-              <details style="margin-top: 8px;">
-                <summary style="cursor: pointer; font-weight: bold;">Common Modifiers</summary>
-                <ul style="margin: 6px 0 0 0; padding-left: 18px;">
-                  <li>Move &amp; Attack: &minus;1D (voluntary movement only)</li>
-                  <li>Aim (spend the Page aiming, no move or action): +1D to next attack</li>
-                  <li>Prone target: +1D melee, &minus;1D ranged</li>
-                  <li>Surprise: +1D if unaware in combat; +2D if unaware and out of combat</li>
-                  <li>Concealment: &minus;1D partial, &minus;2D mostly</li>
-                  <li>Range: &minus;1D long, &minus;2D extreme</li>
-                </ul>
-              </details>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Attack Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            await this._executeAttackRoll(pool, modifier, double, kbItemId);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
+  async _onRollAttack(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'attack' });
   }
 
-  async _executeAttackRoll(pool, modifier, double, kbItemId = null) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-attack"><h3>Attack Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → <strong>${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</strong></p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}]</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    flavor += `<p><strong class="hu-callout">Attack Count: ${result}</strong></p>`;
-
-    // rollForMessage is whichever roll was actually kept (the better of a
-    // Double Roll, or the fractional die), so Knockback reads the dice the
-    // attack is resolved with.
-    const kbItem = kbItemId ? this.actor.items.get(kbItemId) : null;
-    flavor += huKnockbackBlock(kbItem, result, rollForMessage);
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
+  async _onRollAction(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'action' });
   }
 
-  async _onRollAction(event, startingPool = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>TN:</label>
-              <input type="number" name="tn" value="0" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <div class="form-group" style="display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin: 0 0 10px 0;">
-                <label style="white-space: nowrap;">Common Action:</label>
-                <select name="preset" data-actor-type="${this.actor.type}" style="width: 100%;">${huActionPresetOptions(this.actor.type)}</select>
-              </div>
-              <div class="hu-preset-hint">${huActionPresetHintList(this.actor.type)}</div>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Action Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const tn = parseInt(html.find('[name="tn"]').val()) || 0;
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            const presetId = html.find('[name="preset"]').val();
-            await this._executeActionRoll(pool, tn, modifier, double, presetId);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="preset"]').on('change', function() {
-          const form = $(this).closest('form');
-          const preset = huActionPreset($(this).val());
-          if (preset) {
-            form.find('[name="pool"]').val(preset.pool);
-            form.find('[name="tn"]').val(preset.tn);
-            form.find('.hu-preset-hint').html(huActionPresetHintOne(preset));
-          } else {
-            form.find('.hu-preset-hint').html(huActionPresetHintList($(this).data('actor-type')));
-          }
-        });
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
+  async _onRollDefense(event) {
+    event?.preventDefault?.();
+    huOpenRollDialog(this, { tab: 'defense' });
   }
-
-  async _executeActionRoll(pool, tn, modifier, double, presetId = null) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-action"><h3>Action Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D vs TN ${tn}</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}] vs TN ${tn}</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    
-    let successLevel = '';
-    let successLevelNum = 0;
-    let success = true;
-
-    if (tn > 0) {
-      const margin = result - tn;
-      success = result >= tn;
-      
-      if (success) {
-        if (margin >= 4) { successLevel = 'Ultimate'; successLevelNum = 5; }
-        else if (margin >= 3) { successLevel = 'Legendary'; successLevelNum = 4; }
-        else if (margin >= 2) { successLevel = 'Superior'; successLevelNum = 3; }
-        else if (margin >= 1) { successLevel = 'Major'; successLevelNum = 2; }
-        else { successLevel = 'Basic'; successLevelNum = 1; }
-      }
-      
-      flavor += `<p>Count: <strong>${result}</strong> vs TN: <strong>${tn}</strong> (Margin: ${margin >= 0 ? '+' : ''}${margin})</p>`;
-      if (success) {
-        flavor += `<p><strong class="hu-success">✓ Success Level: ${successLevelNum} (${successLevel})</strong></p>`;
-      } else {
-        flavor += `<p><strong class="hu-failure">✗ FAILURE</strong></p>`;
-      }
-    } else {
-      flavor += `<p><strong class="hu-callout">Count: ${result}</strong></p>`;
-    }
-
-    // Action-specific read-back, supplied by the preset table
-    const huPreset = huActionPreset(presetId);
-    if (huPreset && typeof huPreset.summarize === 'function') {
-      const extra = huPreset.summarize({
-        total: result, tn, success,
-        levelNum: successLevelNum, level: successLevel,
-        margin: tn > 0 ? result - tn : 0
-      });
-      if (extra) {
-        flavor += `<hr style="margin: 6px 0;"><p style="margin: 0 0 4px 0;"><em>${huPreset.label}</em></p>` + extra;
-      }
-    }
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
-  }
-
-
-  async _onRollDefense(event, startingPool = null) {
-    if (event) event.preventDefault();
-    
-    const defaultPool = startingPool || '0D';
-    
-    const content = `
-      <form>
-        <div style="display: flex; gap: 15px;">
-          <div style="width: 140px; flex-shrink: 0;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Dice Pool:</label>
-              <input type="text" name="pool" value="${defaultPool}" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Attack Count:</label>
-              <input type="number" name="attack" value="0" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px;">
-              <label>Modifier:</label>
-              <input type="text" name="modifier" value="0D" placeholder="+/-" style="width: 45px !important; max-width: 45px; min-width: 45px; box-sizing: border-box;" />
-            </div>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label><input type="checkbox" name="double" /> Double Roll</label>
-            </div>
-          </div>
-          <div style="flex: 1; border-left: 1px solid #ccc; padding: 4px 12px 12px 12px; background: rgba(0,0,0,0.02);">
-            <div style="font-size: 0.85em; line-height: 1.8;">
-              <p style="margin: 0 0 8px 0;"><strong>Consider:</strong></p>
-              <ul style="margin: 0; padding-left: 18px;">
-                <li>Defend Other (delayed action; roll your defense for an ally)</li>
-                <li>Interpose (delayed action; must have movement left to reach them &mdash; deduct it; you become the target)</li>
-                <li>Full Defense (+1D to all defenses until the start of your next Panel; uses your Dynamic Action)</li>
-                <li>Cannot defend with the same Attribute twice in a Page</li>
-                <li>Physical/Mental Defense may repeat in a Page at a cumulative &minus;1D (resets next Page)</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </form>
-    `;
-
-    new HUDialog({
-      title: 'Defense Roll',
-      content: content,
-      buttons: {
-        roll: {
-          label: 'Roll',
-          callback: async (html) => {
-            const pool = html.find('[name="pool"]').val();
-            const attackCount = parseInt(html.find('[name="attack"]').val()) || 0;
-            const modifier = html.find('[name="modifier"]').val() || '0';
-            const double = html.find('[name="double"]').prop('checked');
-            
-            await this._executeDefenseRoll(pool, attackCount, modifier, double);
-          }
-        },
-        cancel: {
-          label: 'Cancel'
-        }
-      },
-      render: (html) => {
-        html.find('[name="pool"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-        html.find('[name="modifier"]').on('blur', function() {
-          let val = $(this).val().toString().trim().toUpperCase();
-          if (!val) { $(this).val('0D'); return; }
-          const match = val.match(/^(-?\d+)[dD]?$/);
-          if (match) {
-            $(this).val(match[1] + 'D');
-          }
-        });
-      },
-      default: 'roll'
-    }).render(true);
-  }
-
-  async _executeDefenseRoll(pool, attackCount, modifier, double) {
-    const baseDice = this._parseDiceString(pool);
-    const modValue = this._parseModifierString(modifier);
-    const effectiveDice = baseDice + modValue;
-    const isFractional = effectiveDice < 1;
-    
-    let result, flavor = `<div class="hu-chat hu-chat-defense"><h3>Defense Roll</h3>`;
-    let rollForMessage;
-    
-    if (baseDice <= 0) {
-      // A 0D Attribute can't be rolled: its Success Total is always 0.
-      // (The single fractional die is only for a higher-rated pool that a
-      // Modifier drops to 0D or below.)
-      rollForMessage = await new Roll('0').evaluate();
-      result = 0;
-      flavor += `<p>Pool: 0D &mdash; a 0D Attribute can't be rolled. Success Total: 0.</p>`;
-    } else if (isFractional) {
-      const frac1 = await this._rollFractionalDie();
-      rollForMessage = frac1.roll;
-      result = frac1.result;
-      
-      flavor += `<p>Pool: ${baseDice}D, Modifier: ${modValue}D = ${effectiveDice}D vs Attack Count ${attackCount}</p>`;
-      flavor += `<p><em>Fractional Die (${huDieSize()}s count as 1 success)</em></p>`;
-      
-      if (double) {
-        const frac2 = await this._rollFractionalDie();
-        if (frac2.result > frac1.result) rollForMessage = frac2.roll;
-        result = Math.max(frac1.result, frac2.result);
-        flavor += `<p>Roll 1: [${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p>Roll 2: [${frac2.raw}] → ${frac2.result} success${frac2.result !== 1 ? 'es' : ''}</p>`;
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      } else {
-        flavor += `<p>[${frac1.raw}] → ${frac1.result} success${frac1.result !== 1 ? 'es' : ''}</p>`;
-      }
-    } else {
-      const roll = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-      rollForMessage = roll;
-      result = this._countSuccesses(roll);
-      
-      flavor += `<p>Rolled ${effectiveDice}D: [${this._formatDice(roll)}] vs Attack Count ${attackCount}</p>`;
-      
-      if (double) {
-        const roll2 = await new Roll(`${effectiveDice}d${huDieSize()}`).evaluate();
-        const result2 = this._countSuccesses(roll2);
-        if (result2 > result) rollForMessage = roll2;
-        flavor += `<p>Roll 2: [${this._formatDice(roll2)}] → ${result2} successes</p>`;
-        result = Math.max(result, result2);
-        flavor += `<p><em>Double Roll — taking best</em></p>`;
-      }
-    }
-    
-    flavor += `<p>Defense Count: <strong>${result}</strong> vs Attack Count: <strong>${attackCount}</strong></p>`;
-
-    let consequences = 0;
-    if (result > attackCount) {
-      flavor += `<p><strong class="hu-success">✓ DEFENDED — No consequences</strong></p>`;
-    } else {
-      consequences = (attackCount - result) + 1;
-      if (consequences >= 6) {
-        // Beat the defense by 5 or more: knockout instead of consequences.
-        flavor += `<p><strong class="hu-failure">✗ BEAT THE DEFENSE BY 5+ — all Resistances reduced to 0D; target incapacitated</strong></p>`;
-      } else {
-        flavor += `<p><strong class="hu-failure">✗ HIT — ${consequences} Consequence${consequences > 1 ? 's' : ''}</strong></p>`;
-      }
-    }
-
-    rollForMessage.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: flavor + '</div>'
-    });
-  }
-
 
   _onEditImage(event) {
     const fp = new (huFilePicker())({
@@ -5844,6 +5677,99 @@ class VehicleSheet extends HUActorSheet {
 }
 
 /* ------------------------------------ */
+/* Comic Page Base and Vehicle sheets   */
+/* ------------------------------------ */
+
+/**
+ * Comic Page layouts for Bases and Vehicles (experimental). Same behaviour as
+ * BaseSheet / VehicleSheet — every control keeps its data-action hook — with
+ * the hero Comic Page look, its themes and its centred print. Registered
+ * alongside the classic sheets, not as the default.
+ */
+class BaseComicSheet extends BaseSheet {
+  static get defaultOptions() {
+    return foundry.utils.mergeObject(super.defaultOptions, {
+      classes: ['heroes-unbound-d10', 'sheet', 'actor', 'base', 'hcp-sheet'],
+      template: 'systems/heroes-unbound-d10/templates/sheets/actor/base-comic-sheet.hbs',
+      width: 820,
+      height: 860
+    });
+  }
+
+  getData() {
+    const context = super.getData();
+    context.resistanceRows = hcpResistanceRows(context.system, ['mind', 'composure']);
+    return context;
+  }
+
+  activateListeners(html) {
+    super.activateListeners(html);
+    hcpFitTextareas(this, html);
+  }
+
+  async close(options) {
+    this._hcpResize?.disconnect();
+    this._hcpResize = null;
+    return super.close(options);
+  }
+
+  _getHeaderButtons() {
+    return hcpThemeButtons(this, super._getHeaderButtons());
+  }
+
+  async _render(force, options) {
+    await super._render(force, options);
+    hcpApplyTheme(this);
+  }
+
+  _onPrintSheet(event) {
+    hcpPrintSheet(this, event);
+  }
+}
+
+class VehicleComicSheet extends VehicleSheet {
+  static get defaultOptions() {
+    return foundry.utils.mergeObject(super.defaultOptions, {
+      classes: ['heroes-unbound-d10', 'sheet', 'actor', 'vehicle', 'hcp-sheet'],
+      template: 'systems/heroes-unbound-d10/templates/sheets/actor/vehicle-comic-sheet.hbs',
+      width: 820,
+      height: 900
+    });
+  }
+
+  getData() {
+    const context = super.getData();
+    const keys = context.system?.hasAI ? ['fortitude', 'reaction', 'mind', 'composure'] : ['fortitude', 'reaction'];
+    context.resistanceRows = hcpResistanceRows(context.system, keys);
+    return context;
+  }
+
+  activateListeners(html) {
+    super.activateListeners(html);
+    hcpFitTextareas(this, html);
+  }
+
+  async close(options) {
+    this._hcpResize?.disconnect();
+    this._hcpResize = null;
+    return super.close(options);
+  }
+
+  _getHeaderButtons() {
+    return hcpThemeButtons(this, super._getHeaderButtons());
+  }
+
+  async _render(force, options) {
+    await super._render(force, options);
+    hcpApplyTheme(this);
+  }
+
+  _onPrintSheet(event) {
+    hcpPrintSheet(this, event);
+  }
+}
+
+/* ------------------------------------ */
 /* Item Sheets                           */
 /* ------------------------------------ */
 
@@ -5885,6 +5811,7 @@ class SituationSheet extends HUItemSheet {
 
   activateListeners(html) {
     super.activateListeners(html);
+    huItemSheetExtras(html);
   }
 
   async _render(force, options) {
@@ -5937,13 +5864,6 @@ class SpecializationSheet extends HUItemSheet {
     return `${num}D`;
   }
 
-  async _rollFractionalDie() {
-    // Fractional: 1=0, anything else=1 (max face capped at 1)
-    const roll = await new Roll(`1d${huDieSize()}`).evaluate();
-    const die = roll.total;
-    const successes = die === 1 ? 0 : 1;
-    return { roll, raw: die, result: successes };
-  }
 
   _countSuccesses(roll) {
     return roll.terms[0].results.reduce((total, r) => {
@@ -5987,6 +5907,7 @@ class SpecializationSheet extends HUItemSheet {
 
   activateListeners(html) {
     super.activateListeners(html);
+    huItemSheetExtras(html);
   }
 
   async _render(force, options) {
@@ -6000,15 +5921,27 @@ class PowerSheet extends HUItemSheet {
     return foundry.utils.mergeObject(super.defaultOptions, {
       classes: ['heroes-unbound-d10', 'sheet', 'item', 'power'],
       template: 'systems/heroes-unbound-d10/templates/sheets/item/power-sheet.hbs',
-      width: 520,
-      height: 520
+      width: 600,
+      height: 680,
+      resizable: true
     });
+  }
+
+  async _render(force, options) {
+    await super._render(force, options);
+    huApplySheetTheme(this);
   }
 
   getData() {
     const context = super.getData();
     context.system = this.item.system;
     
+    context.subPowers = (Array.isArray(this.item.system.subPowers) ? this.item.system.subPowers : [])
+      .map((r, index) => ({ ...r, index }));
+    // Omni-Powers get a Cost column: their generated Powers are paid for
+    // from the rating, and Advantages or Limitations can make a cost differ.
+    context.isOmni = huIsOmni(this.item.name);
+
     // Ensure usageCount has a default value
     if (context.system.usageCount === undefined) {
       context.system.usageCount = 0;
@@ -6046,13 +5979,6 @@ class PowerSheet extends HUItemSheet {
     return `${num}D`;
   }
 
-  async _rollFractionalDie() {
-    // Fractional: 1=0, anything else=1 (max face capped at 1)
-    const roll = await new Roll(`1d${huDieSize()}`).evaluate();
-    const die = roll.total;
-    const successes = die === 1 ? 0 : 1;
-    return { roll, raw: die, result: successes };
-  }
 
   _countSuccesses(roll) {
     return roll.terms[0].results.reduce((total, r) => {
@@ -6083,6 +6009,22 @@ class PowerSheet extends HUItemSheet {
       }
     }
     
+    // Sub-Powers table: its fields are named hu_sp.<row>.<field> and are
+    // saved with the rest of the form (on change and on close), so nothing
+    // typed is lost. Rebuild the array, keeping each row's use boxes.
+    const spKeys = Object.keys(formData).filter(k => k.startsWith('hu_sp.'));
+    if (spKeys.length) {
+      const old = Array.isArray(this.item.system.subPowers) ? this.item.system.subPowers : [];
+      const byIndex = {};
+      for (const k of spKeys) {
+        const [, idx, field] = k.split('.');
+        (byIndex[idx] ??= {})[field] = formData[k];
+        delete formData[k];
+      }
+      formData['system.subPowers'] = Object.keys(byIndex).map(Number).sort((x, y) => x - y)
+        .map(idx => huCleanSubPower({ ...byIndex[idx], uses: old[idx]?.uses, cost: byIndex[idx].cost ?? old[idx]?.cost }));
+    }
+
     // Trim whitespace from each line of description
     if (formData['system.description'] !== undefined) {
       formData['system.description'] = formData['system.description']
@@ -6106,6 +6048,91 @@ class PowerSheet extends HUItemSheet {
 
   activateListeners(html) {
     super.activateListeners(html);
+    huItemSheetExtras(html);
+    if (!this.isEditable) {
+      html.find('.hu-sp-row input, .hu-sp-row textarea').prop('disabled', true);
+      html.find('.hu-sp-buttons, .hu-sp-controls').hide();
+      return;
+    }
+    const save = (list) => this.item.update({ 'system.subPowers': list });
+    const indexOf = (ev) => parseInt($(ev.currentTarget).closest('.hu-sp-row').data('index'), 10);
+    const stored = () => (Array.isArray(this.item.system.subPowers) ? this.item.system.subPowers : []);
+
+    // Read the table from the page (for add / delete / move), carrying each
+    // row's stored use boxes along with it.
+    const readTable = () => html.find('.hu-sp-row').map((i, el) => {
+      const row = $(el);
+      const get = (f) => row.find(`[data-field="${f}"]`);
+      const old = stored()[parseInt(row.data('index'), 10)] || {};
+      return huCleanSubPower({
+        form: get('form').val(), name: get('name').val(), rating: get('rating').val(),
+        rollable: get('rollable').prop('checked'), notes: get('notes').val(),
+        hasUses: get('hasUses').prop('checked'), kinetic: get('kinetic').prop('checked'),
+        kbEnhanced: get('kbEnhanced').val(), uses: old.uses,
+        // Cost only has a box on Omni-Powers; otherwise keep what's stored.
+        cost: get('cost').length ? get('cost').val() : old.cost
+      });
+    }).get();
+
+    html.find('.hu-sp-add').on('click', () => {
+      const list = readTable();
+      const lastForm = list.length ? list[list.length - 1].form : '';
+      list.push(huCleanSubPower({ form: lastForm, rollable: true }));
+      save(list);
+    });
+    html.find('.hu-sp-del').on('click', (ev) => {
+      const list = readTable();
+      list.splice(indexOf(ev), 1);
+      save(list);
+    });
+    html.find('.hu-sp-up, .hu-sp-down').on('click', (ev) => {
+      const list = readTable();
+      const i = indexOf(ev);
+      const j = $(ev.currentTarget).hasClass('hu-sp-up') ? i - 1 : i + 1;
+      if (j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      save(list);
+    });
+    html.find('.hu-sp-paste').on('click', () => this._onPasteSubPowers(readTable()));
+  }
+
+  /** Paste a block written in the old markup; it becomes rows at the end of the table. */
+  _onPasteSubPowers(current) {
+    new HUDialog({
+      title: `Paste Sub-Powers — ${this.item.name}`,
+      content: `<div class="hu-sp-paste-dialog">
+          <p>Paste lines like these. They're added to the end of the table.</p>
+          <pre># Fairy Form
+Shrinking (*) :: 3D
+Flight (Movement) :: 1D
+&gt; Advantage or note
+Display-only box ::: 2D</pre>
+          <textarea name="pasted" rows="10" style="width: 100%;"></textarea>
+        </div>`,
+      buttons: {
+        add: {
+          icon: '<i class="fas fa-plus"></i>',
+          label: 'Add to table',
+          callback: (html) => {
+            const text = html.find('[name="pasted"]').val() || '';
+            const { rest, rows } = huSplitSubPowers(text);
+            if (!rows.length) {
+              ui.notifications?.warn('No sub-power lines found. Rows look like "Name :: 3D".');
+              return;
+            }
+            const update = { 'system.subPowers': [...current, ...rows] };
+            // Any plain lines before the first row go to the description.
+            if (rest.trim()) {
+              const desc = this.item.system.description || '';
+              update['system.description'] = desc.trim() ? `${desc}\n${rest.trim()}` : rest.trim();
+            }
+            this.item.update(update);
+          }
+        },
+        cancel: { label: 'Cancel' }
+      },
+      default: 'add'
+    }, { width: 480 }).render(true);
   }
 }
 
@@ -6122,6 +6149,11 @@ class QualitySheet extends HUItemSheet {
       height: 450,
       title: "Edit Quality"
     });
+  }
+
+  async _render(force, options) {
+    await super._render(force, options);
+    huApplySheetTheme(this);
   }
 
   getData() {
@@ -6155,13 +6187,6 @@ class QualitySheet extends HUItemSheet {
     return `${num}D`;
   }
 
-  async _rollFractionalDie() {
-    // Fractional: 1=0, anything else=1 (max face capped at 1)
-    const roll = await new Roll(`1d${huDieSize()}`).evaluate();
-    const die = roll.total;
-    const successes = die === 1 ? 0 : 1;
-    return { roll, raw: die, result: successes };
-  }
 
   _countSuccesses(roll) {
     return roll.terms[0].results.reduce((total, r) => {
@@ -6209,6 +6234,7 @@ class QualitySheet extends HUItemSheet {
 
   activateListeners(html) {
     super.activateListeners(html);
+    huItemSheetExtras(html);
   }
 }
 
@@ -6266,14 +6292,12 @@ function huApplySheetTheme(app) {
   el.toggleClass('hu-chassis', HU_CHASSIS_THEMES.includes(themeName));
 }
 
+/** The classic Color Themes were retired in 9.49.0: item editors and the
+ *  legacy classic sheets all use the one look, Bronze Age ('comic'). The Comic
+ *  Page sheets theme themselves (see hcpThemeOf). */
+const HU_FIXED_THEME = 'comic';
 function huSheetTheme(doc) {
-  const own = game.settings.get('heroes-unbound-d10', 'colorTheme');
-  try {
-    if (game.settings.get('heroes-unbound-d10', 'forceOwnTheme')) return huResolveTheme(own);
-  } catch (e) { /* setting not registered yet */ }
-  const actor = doc?.documentName === 'Actor' ? doc : doc?.parent;
-  const flagged = actor?.getFlag?.('heroes-unbound-d10', 'sheetTheme');
-  return huResolveTheme(flagged || own);
+  return HU_FIXED_THEME;
 }
 
 function huResolveTheme(name) {
@@ -6614,19 +6638,36 @@ Hooks.on('updateActor', (actor, changes) => {
   }
 });
 
+// Powers imported from a compendium (Roll Call, say) arrive with their
+// sub-powers already moved into the table.
+Hooks.on('preCreateItem', (item) => {
+  const update = huSubPowerConversion(item._source);
+  if (update) item.updateSource(update);
+});
+Hooks.on('preCreateActor', (actor) => {
+  const items = actor._source?.items;
+  if (!Array.isArray(items) || !items.some(i => huSubPowerConversion(i))) return;
+  actor.updateSource({ items: items.map(i => {
+    const update = huSubPowerConversion(i);
+    if (!update) return i;
+    return { ...i, system: { ...i.system, description: update['system.description'], subPowers: update['system.subPowers'] } };
+  }) });
+});
+
 Hooks.once('ready', async function() {
-  const stored = game.settings.get('heroes-unbound-d10', 'colorTheme');
-  const themeName = huResolveTheme(stored);
-
-  // Rewrite a retired id once, so the settings dropdown shows the theme the
-  // user is actually looking at rather than an empty selection.
-  if (themeName !== stored) {
-    console.log(`Heroes Unbound | Migrating retired theme '${stored}' to '${themeName}'`);
-    try { await game.settings.set('heroes-unbound-d10', 'colorTheme', themeName); }
-    catch (e) { console.warn('Heroes Unbound | Could not persist theme migration', e); }
+  // The classic actor sheets were retired in 9.50.0. Actors still set to one
+  // open in the Comic Page sheet anyway; clear the stale choice once so their
+  // sheet menu shows what they actually use.
+  if (game.user?.isGM) {
+    const retired = ['HeroSheet', 'CrowdSheet', 'HazardSheet', 'BaseSheet', 'VehicleSheet'].map(c => `heroes-unbound-d10.${c}`);
+    for (const actor of game.actors ?? []) {
+      if (!retired.includes(actor.getFlag('core', 'sheetClass'))) continue;
+      try { await actor.update({ 'flags.core.-=sheetClass': null }); }
+      catch (e) { console.warn(`Heroes Unbound | Could not clear the retired sheet on ${actor.name}`, e); }
+    }
   }
-
-  applyColorTheme(themeName);
+  try { await huMigrateSubPowers(); } catch (e) { console.error('Heroes Unbound | sub-power conversion failed', e); }
+  applyColorTheme(HU_FIXED_THEME);
 });
 
 /**
@@ -6636,7 +6677,7 @@ Hooks.on('renderItemSheet', (app, html, data) => {
   // Only apply to Heroes Unbound item sheets
   if (!app.object?.type || !['situation', 'specialization', 'power', 'qual'].includes(app.object.type)) return;
   
-  const themeName = game.settings.get('heroes-unbound-d10', 'colorTheme');
+  const themeName = HU_FIXED_THEME;
   const validThemes = ['white-yellow-blue', 'neo-golden', 'neo-silver', 'saturday', 'noir', 'dark-modern'];
   
   // Remove all theme classes
