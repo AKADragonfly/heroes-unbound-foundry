@@ -2939,11 +2939,14 @@ class HeroSheet extends HUActorSheet {
         let headClass = 'pdf-mf-form-head';
         if (source === 'situation') {
           // A Situation nested in a Dependent NPC reads like a top-level one:
-          // name in bold, the (Type) in regular weight, trailing dice apart.
+          // name in bold, the (Type) in regular weight. Its dice stay inline,
+          // in regular weight after the type, so they read as part of the
+          // Dependent NPC's total rather than as a rating of their own.
           let dice = '';
           headHtml = headHtml.replace(/\s+(\d+\s*D)\s*$/i, (m, d) => { dice = d.replace(/\s+/g, ''); return ''; });
           headHtml = headHtml.replace(/(\([^)]*\))/g, '<span class="item-name-regular">$1</span>');
-          headHtml = `<span class="hu-nest-name">${headHtml}</span>` + (dice ? `<span class="hu-nest-dice">${dice}</span>` : '');
+          if (dice) headHtml += ` <span class="item-name-regular hu-nest-dice">${dice}</span>`;
+          headHtml = `<span class="hu-nest-name">${headHtml}</span>`;
           headClass += ' hu-nest-head';
         }
         html += `<div class="pdf-mf-form"><div class="${headClass}">${headHtml}</div>`;
