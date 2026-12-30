@@ -618,9 +618,27 @@ function huRollOption(tab, id) {
 /**
  * Pick the Action option that matches what was rolled: a Power named
  * "Mending Touch (Healing)" opens on Healing, a Situation named
- * "When His Honor Is Questioned (Enrage)" opens on Enrage.
+ * "When His Honor Is Questioned (Enrage)" opens on Enrage. When the
+ * parentheses name a Mechanical Element, they decide: "Healing Light
+ * (Attack)" is an Attack. Otherwise the whole name is read, so "Celestial
+ * Healing" and "Healing Touch (Ranged)" still open on Healing.
  */
+const HU_ELEMENT_IN_NAME = new RegExp('\\b(' + [
+  // Mechanical Elements List, p.62
+  'absorption', 'additional limbs', 'astral projection', 'attack', 'barrier', 'burrowing',
+  'communication', 'control', 'density increase', 'dimensional travel', 'domination',
+  'duplicate self', 'elongation', 'ensnare', 'form', 'growth', 'healing', 'illusions?',
+  'intangibility', 'invention', 'life support', 'luck', 'mental defense', 'mimic aptitude',
+  'mimic power', 'movement', 'multiform', 'obscure', 'omni-?power', 'physical defense',
+  'regeneration', 'restructure', 'shape ?change', 'shrinking', 'summoning', 'super dexterity',
+  'super intellect', 'super might', 'super presence', 'super senses?', 'super speed', 'surfaces',
+  'telekinesis', 'telepathy', 'teleportation', 'time travel', 'undetectability', 'weaken',
+  // Common shorthand and older names
+  'blast', 'flight', 'invisibility', 'stretching', 'shapeshift'
+].join('|') + ')\\b', 'i');
+
 function huAutoActionOption(name) {
+  const inParens = ((name || '').match(/\([^)]*\)/g) || []).join(' ');
   const n = name || '';
   const table = [
     [/\bhealing\b/i, 'healing'],
@@ -632,7 +650,14 @@ function huAutoActionOption(name) {
     [/\bsusceptibility\b/i, 'susceptibility'],
     [/\bside effects?\b/i, 'sideEffect']
   ];
-  for (const [re, id] of table) if (re.test(n)) return id;
+  for (const [re, id] of table) if (re.test(inParens)) return id;
+  // Only the Power options give way to another element in the parentheses;
+  // a Situation such as "Dependence (Life Support)" is still a Dependence.
+  const named = HU_ELEMENT_IN_NAME.test(inParens);
+  for (const [re, id] of table) {
+    if (named && ['healing', 'regeneration', 'luck'].includes(id)) continue;
+    if (re.test(n)) return id;
+  }
   return null;
 }
 
@@ -1290,7 +1315,7 @@ function huQuickRoll(sheet, opts) {
   new HUDialog({
     title: `Roll — ${huPlainName(opts.source)}`,
     content: `<div class="hu-roll-picker">
-        <div class="hu-roll-picker-source">${huPlainName(opts.source)} <span>${opts.pool}</span></div>
+        <div class="hu-roll-picker-source">${huEsc(huPlainName(opts.source))} <span>${huEsc(opts.pool)}</span></div>
         <p>What kind of roll is this?</p>
       </div>`,
     buttons: { ...buttons, cancel: { icon: '<i class="fas fa-times"></i>', label: 'Cancel' } },
@@ -1404,19 +1429,26 @@ function huSourceSelect(sources, type, selectedIdx) {
       group = s.group;
       html += `<optgroup label="${huEsc(group)}">`;
     }
-    html += `<option value="${i}"${i === selectedIdx ? ' selected' : ''}>${huEsc(s.label)} ${s.pool}</option>`;
+    html += `<option value="${i}"${i === selectedIdx ? ' selected' : ''}>${huEsc(s.label)} ${huEsc(s.pool)}</option>`;
   });
   if (group !== null) html += '</optgroup>';
   html += `<option value="other"${selectedIdx === 'other' ? ' selected' : ''}>Other (type the pool)</option></select>`;
   return html;
 }
 
-/** Index of the entry the dialog was opened from, matched the way the sheet keys its icons. */
-function huFindSource(sources, key, pool) {
+/**
+ * Index of the entry the dialog was opened from, matched the way the sheet
+ * keys its icons. The clicked row's own item settles it when two Powers (or
+ * two rows of one Power) share a name and rating.
+ */
+function huFindSource(sources, key, pool, itemId = null, subIndex = null) {
   if (!key) return null;
   const k = huPlainName(key).toLowerCase();
   const p = String(pool || '').toUpperCase();
-  let idx = sources.findIndex(s => huPlainName(s.key).toLowerCase() === k && s.pool === p);
+  const same = (s) => huPlainName(s.key).toLowerCase() === k && s.pool === p;
+  const row = subIndex === null || subIndex === '' ? null : Number(subIndex);
+  let idx = itemId ? sources.findIndex(s => same(s) && s.itemId === itemId && (s.subIndex ?? null) === row) : -1;
+  if (idx < 0) idx = sources.findIndex(same);
   if (idx < 0) idx = sources.findIndex(s => huPlainName(s.key).toLowerCase() === k);
   return idx < 0 ? null : idx;
 }
@@ -1443,7 +1475,7 @@ function huOpenRollDialog(sheet, opts = {}) {
   const type = opts.tab || 'action';
   const linked = opts.linked || null;
   const sources = huRollSources(sheet.actor);
-  let selectedIdx = opts.source ? huFindSource(sources, opts.source, opts.pool) : null;
+  let selectedIdx = opts.source ? huFindSource(sources, opts.source, opts.pool, opts.kbItemId, opts.kbSubIndex ?? null) : null;
   if (opts.source && selectedIdx === null) {
     // Opened from something the list doesn't carry (a Situation, say):
     // put it at the top so it's still the selection.
@@ -1517,7 +1549,7 @@ function huOpenRollDialog(sheet, opts = {}) {
       <div class="hu-roll-body">
         <div class="hu-roll-fields">
           <div class="form-group" style="${HU_FIELD}"><label>Dice Pool:</label>
-            <input type="text" name="pool" value="${startPool}" style="${HU_INPUT}" /></div>
+            <input type="text" name="pool" value="${huEsc(startPool)}" style="${HU_INPUT}" /></div>
           ${type === 'action' ? `<div class="form-group" style="${HU_FIELD}"><label>TN:</label>
             <input type="number" name="tn" value="${startTn}" style="${HU_INPUT}" /></div>` : ''}
           ${type === 'defense' ? `<div class="form-group" style="${HU_FIELD}"><label>Attack Count:</label>
@@ -2832,7 +2864,7 @@ class HeroSheet extends HUActorSheet {
     if (!str) return 0;
     const strVal = str.toString().trim();
     // Handle negative values like "-2D" or "-2" or positive like "2D" or "2"
-    const match = strVal.match(/^(-?\d+)[dD]?$/);
+    const match = strVal.match(/^([+-]?\d+)\s*[dD]?$/);
     return match ? parseInt(match[1]) : 0;
   }
 
@@ -2865,6 +2897,8 @@ class HeroSheet extends HUActorSheet {
     if (this._hasFormStructure(text)) {
       return this._parseFormBlocks(text, source);
     }
+    // Typed HTML shows as text, never as markup.
+    text = huEsc(text);
     // Convert ***text*** to <strong><em>text</em></strong> (must be before ** and *)
     text = text.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
     // Convert **text** to <strong>text</strong>
@@ -4001,7 +4035,7 @@ class CrowdSheet extends HUActorSheet {
   _parseModifierString(str) {
     if (!str) return 0;
     const strVal = str.toString().trim();
-    const match = strVal.match(/^(-?\d+)[dD]?$/);
+    const match = strVal.match(/^([+-]?\d+)\s*[dD]?$/);
     return match ? parseInt(match[1]) : 0;
   }
 
@@ -4042,8 +4076,8 @@ class CrowdSheet extends HUActorSheet {
   _parseDescription(text) {
     if (!text) return '';
     
-    // Convert markdown-style formatting to HTML
-    return text
+    // Typed HTML shows as text; then markdown-style formatting becomes HTML
+    return huEsc(text)
       .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>') // ***bold-italic***
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') // **bold**
       .replace(/\*(.+?)\*/g, '<em>$1</em>') // *italic*
@@ -4571,7 +4605,7 @@ class BaseSheet extends HUActorSheet {
   _parseModifierString(str) {
     if (!str) return 0;
     const strVal = str.toString().trim();
-    const match = strVal.match(/^(-?\d+)[dD]?$/);
+    const match = strVal.match(/^([+-]?\d+)\s*[dD]?$/);
     return match ? parseInt(match[1]) : 0;
   }
 
@@ -4599,6 +4633,7 @@ class BaseSheet extends HUActorSheet {
 
   _parseMarkdown(text) {
     if (!text) return '';
+    text = huEsc(text); // typed HTML shows as text, never as markup
     // Convert ***text*** to <strong><em>text</em></strong>
     text = text.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
     // Convert **text** to <strong>text</strong>
@@ -5227,7 +5262,7 @@ class VehicleSheet extends HUActorSheet {
   _parseModifierString(str) {
     if (!str) return 0;
     const strVal = str.toString().trim();
-    const match = strVal.match(/^(-?\d+)[dD]?$/);
+    const match = strVal.match(/^([+-]?\d+)\s*[dD]?$/);
     return match ? parseInt(match[1]) : 0;
   }
 
@@ -5255,6 +5290,7 @@ class VehicleSheet extends HUActorSheet {
 
   _parseMarkdown(text) {
     if (!text) return '';
+    text = huEsc(text); // typed HTML shows as text, never as markup
     text = text.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
     text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
@@ -5867,7 +5903,7 @@ class SpecializationSheet extends HUItemSheet {
   _parseModifierString(str) {
     if (!str) return 0;
     const strVal = str.toString().trim();
-    const match = strVal.match(/^(-?\d+)[dD]?$/);
+    const match = strVal.match(/^([+-]?\d+)\s*[dD]?$/);
     return match ? parseInt(match[1]) : 0;
   }
 
@@ -5982,7 +6018,7 @@ class PowerSheet extends HUItemSheet {
   _parseModifierString(str) {
     if (!str) return 0;
     const strVal = str.toString().trim();
-    const match = strVal.match(/^(-?\d+)[dD]?$/);
+    const match = strVal.match(/^([+-]?\d+)\s*[dD]?$/);
     return match ? parseInt(match[1]) : 0;
   }
 
@@ -6190,7 +6226,7 @@ class QualitySheet extends HUItemSheet {
   _parseModifierString(str) {
     if (!str) return 0;
     const strVal = str.toString().trim();
-    const match = strVal.match(/^(-?\d+)[dD]?$/);
+    const match = strVal.match(/^([+-]?\d+)\s*[dD]?$/);
     return match ? parseInt(match[1]) : 0;
   }
 
