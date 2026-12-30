@@ -2935,7 +2935,18 @@ class HeroSheet extends HUActorSheet {
       if (headMatch) {
         closeForm();
         currentForm = plain(headMatch[1]);
-        html += `<div class="pdf-mf-form"><div class="pdf-mf-form-head">${this._inlineMarkdown(headMatch[1])}</div>`;
+        let headHtml = this._inlineMarkdown(headMatch[1]);
+        let headClass = 'pdf-mf-form-head';
+        if (source === 'situation') {
+          // A Situation nested in a Dependent NPC reads like a top-level one:
+          // name in bold, the (Type) in regular weight, trailing dice apart.
+          let dice = '';
+          headHtml = headHtml.replace(/\s+(\d+\s*D)\s*$/i, (m, d) => { dice = d.replace(/\s+/g, ''); return ''; });
+          headHtml = headHtml.replace(/(\([^)]*\))/g, '<span class="item-name-regular">$1</span>');
+          headHtml = `<span class="hu-nest-name">${headHtml}</span>` + (dice ? `<span class="hu-nest-dice">${dice}</span>` : '');
+          headClass += ' hu-nest-head';
+        }
+        html += `<div class="pdf-mf-form"><div class="${headClass}">${headHtml}</div>`;
         inForm = true;
       } else if (fixedMatch) {
         // Non-rollable box: aligned chip, no roll wiring, no d20 icon.
@@ -4379,7 +4390,7 @@ class BaseSheet extends HUActorSheet {
       if (itemData.type === 'power') {
         itemData.system.parsedDescription = huPowerDescriptionHtml(itemData.system, itemData._id, 'power', { name: itemData.name, activeForm: itemData.flags?.['heroes-unbound-d10']?.activeForm, omniActive: itemData.flags?.['heroes-unbound-d10']?.omniActive });
       } else if (itemData.type === 'specialization') {
-        itemData.system.parsedDescription = this._parseMarkdown(itemData.system.description);
+        itemData.system.parsedDescription = this._parseMarkdown(itemData.system.description, itemData.type === 'situation' ? 'situation' : 'power');
       }
       
       if (context.items[itemData.type]) {
@@ -5060,7 +5071,7 @@ class VehicleSheet extends HUActorSheet {
       if (itemData.type === 'power') {
         itemData.system.parsedDescription = huPowerDescriptionHtml(itemData.system, itemData._id, 'power', { name: itemData.name, activeForm: itemData.flags?.['heroes-unbound-d10']?.activeForm, omniActive: itemData.flags?.['heroes-unbound-d10']?.omniActive });
       } else if (itemData.system.description) {
-        itemData.system.parsedDescription = this._parseMarkdown(itemData.system.description);
+        itemData.system.parsedDescription = this._parseMarkdown(itemData.system.description, itemData.type === 'situation' ? 'situation' : 'power');
       }
       
       if (context.items[itemData.type]) {

@@ -5527,6 +5527,12 @@ body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-form-head {
     line-height: 1.3;
 }
 body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-form.hu-form-off .pdf-mf-form-head { font-weight: 400 !important; }
+/* Situations nested in a Dependent NPC: styled like top-level Situations. */
+body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-form-head.hu-nest-head { display: flex; align-items: baseline; gap: 8px; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-nest-head .hu-nest-name { flex: 1; min-width: 0; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-nest-head .item-name-regular { font-weight: 400; }
+body .heroes-unbound-d10 form.hcp .hcp-desc .hu-nest-head .hu-nest-dice { flex: none; font-variant-numeric: lining-nums; }
+body .heroes-unbound-d10.hcp-theme-noir form.hcp .hcp-desc .hu-nest-head .item-name-regular { font-weight: 500; }
 body .heroes-unbound-d10 form.hcp .hcp-desc .pdf-mf-row {
     display: flex;
     align-items: flex-start;
